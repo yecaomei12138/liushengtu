@@ -1,9 +1,9 @@
 {
-  "display_name": "留声兔 · API 连接设置",
+  "display_name": "留声兔",
   "loading_order": 90,
   "requires": [],
   "optional": [],
   "js": "index.js",
   "author": "留声兔",
-  "version": "0.30.0"
+  "version": "0.31.0"
 }
