@@ -1910,9 +1910,9 @@ function mount(host,css,ctx,bunny,close,pet){
  // The download and the system share sheet always receive the exact finished archive.
 function archiveName48(scope,title='',date=new Date(),shared=false){
  const pad=v=>String(v).padStart(2,'0'),day=date.getFullYear()+pad(date.getMonth()+1)+pad(date.getDate()),time=pad(date.getHours())+pad(date.getMinutes())+pad(date.getSeconds());
- const kind=({site:'全部数据',all:'账号备份',custom:'部分数据',role:'角色',ext:'扩展',api:'API设置'})[scope]||'聊天';
+ const kind=({site:'全部数据',all:'账号备份',custom:'自选数据',role:'角色备份',ext:'扩展',api:'API设置'})[scope]||'聊天';
  const info=Array.from(String(title||'').replace(/^(?:账号备份|全部数据|自选数据|角色数据|酒馆扩展|全局备份|部分数据)(?:\s*·\s*|$)/,'').replace(/\.(png|zip|json|webp)$/i,'').replace(/[\\/:*?"<>|\x00-\x1f\u202a-\u202e\u2066-\u2069]+/g,'_').trim().replace(/[.\s_]+$/g,'')).slice(0,32).join('');
- return ['留声兔'+day,kind,shared&&scope!=='site'?'含全局扩展':'',info===kind?'':info,time].filter(Boolean).join('_')+'.zip'
+ return ['留声兔'+day,kind,['role','chat'].includes(scope)||!scope?info:'',time].filter(Boolean).join('_')+'.zip'
 }
 const zipName29=a=>a.direct30||a.name48||archiveName48(a.m.scope,a.m.title,a.m.created?new Date(a.m.created):new Date(),a.m.entries.some(x=>x.path.startsWith('shared/')));
 function extCheck48(rows){
@@ -1925,6 +1925,32 @@ function extCheck48(rows){
  const caution=missing.length?'未收录　'+missing.join('、'):userDir?.auto35&&!userDir.catalog48?'未能核对安装清单，以下仅列出包内扩展。':'';
  return `<div class="ext48">${caution?'<p>'+esc(caution)+'</p>':''}<details><summary>查看已收录的扩展 · ${out.length} 个</summary>${out.map(n=>'<div>'+esc(n)+'</div>').join('')||'未找到扩展清单。'}<small>按文件夹名列出，仅存在浏览器内的资料需另存。</small></details></div>`
 }
+let held66='',channel66;
+window.addEventListener('pagehide',()=>{held66='';channel66?.close()});
+function connect66(e){
+ const frame=$('#desk49');
+ if(!frame||e.source!==frame.contentWindow||(!link49||e.origin!==new URL(link49).origin))return;
+ if(e.data?.type==='echo66:size'&&Number.isFinite(e.data.height)){
+  frame.style.height='min(62dvh,515px,'+Math.min(515,Math.max(235,Math.ceil(e.data.height)+3))+'px)';
+  return
+ }
+ if(/^echo66:view:[0-3]$/.test(String(e.data))){
+  const heading=$('.topline h2');if(heading)heading.textContent=['全部数据','恢复数据','撤销恢复','留声档案'][+e.data.slice(-1)];
+  const account=$('#old49');if(account)account.hidden=!e.data.endsWith(':0');
+  const web=$('#web51');if(web)web.hidden=!e.data.endsWith(':3');
+  return
+ }
+ if(e.data!=='echo66:ready')return;
+ const ch=new MessageChannel();channel66?.close();channel66=ch.port1;
+ ch.port1.onmessage=({data:m})=>{
+  if(!frame.isConnected||frame!==$('#desk49')||channel66!==ch.port1)return;
+  if(m?.cmd==='save'&&typeof m.value==='string'&&m.value.length<=256)held66=m.value;
+  if(m?.cmd==='use')ch.port1.postMessage({cmd:'password',value:held66})
+ };
+ frame.contentWindow.postMessage('echo66:channel',e.origin,[ch.port2]);
+ ch.port1.postMessage({cmd:'available',ok:!!held66})
+}
+window.addEventListener('message',connect66);
 let whole63=false,hasArchive51=false,link49='',tab49='backup';
 const local49=!live&&location.protocol==='http:'&&['localhost','127.0.0.1'].includes(location.hostname);
 async function detect49(){
@@ -1932,14 +1958,14 @@ async function detect49(){
  try{
   const r=await fetch('/echo-rabbit49.json',{cache:'no-store',signal:AbortSignal.timeout(2500),redirect:'error'});
   if(!r.ok)return '';
-  const m=await r.json();whole63=Number.isInteger(m.scopeVersion)&&m.scopeVersion>=65;hasArchive51=m.archive===51&&whole63;
+  const m=await r.json();whole63=Number.isInteger(m.scopeVersion)&&m.scopeVersion>=66;hasArchive51=m.archive===51&&whole63;
   if(m.app==='echo49'&&m.st===Number(location.port||80)&&Number.isInteger(m.port)&&m.port>0&&m.port<=65535&&/^\/[a-f0-9]{40}\/$/.test(m.path))
    return 'http://127.0.0.1:'+m.port+m.path
  }catch{}
  return ''
 }
 function desk48(){
- if(link49&&whole63)return '<p class="guide49">已连接 · 全部数据包含 data 与全局扩展</p>';
+ if(link49&&whole63)return '';
  if(!local49)return '<p class="guide49">当前账号可直接备份。完整搬家需在本机开启联动。</p>';
  return '<button type="button" class="link" id="copy49">'+(link49?'更新本机联动':'开启本机联动 · 只需一次')+'</button>'
 }
@@ -1947,14 +1973,14 @@ const demo64=false;
 let round64=0,waiting64=false;
 function copyLine64(){
  const port=demo64?0:Number(location.port||80);
- return "node -e '"+"const f=require(\"fs\"),p=require(\"path\"),h=require(\"os\").homedir(),run=require(\"child_process\").spawnSync,stop=m=>{console.error(\"留声兔 · \"+m);process.exit(1)},has=f.existsSync,dirs=d=>has(d)?f.readdirSync(d,{withFileTypes:true}).filter(v=>v.isDirectory()&&!v.name.startsWith(\".\")).map(v=>p.join(d,v.name)):[],isST=d=>[\"server.js\",\"start.sh\",\"config.yaml\",\"data/default-user/settings.json\"].every(n=>has(p.join(d,n)));process.on(\"uncaughtException\",e=>stop(e.code===\"MODULE_NOT_FOUND\"?\"缺少酒馆依赖，请先按原方式启动一次酒馆\":\"无法核对本机文件，请检查安装目录、读取权限与配置\"));if(+process.versions.node.split(\".\")[0]<22)stop(\"需要 Node 22 或更高版本\");let cwd=process.cwd();while(cwd!==p.dirname(cwd)&&!has(p.join(cwd,\"server.js\")))cwd=p.dirname(cwd);const roots=has(p.join(cwd,\"server.js\"))?[cwd].filter(isST):dirs(h).filter(isST);if(roots.length!==1)stop(roots.length?\"找到多份酒馆，请进入要使用的酒馆目录再粘贴\":\"请进入已启动过的标准酒馆目录再粘贴\");process.chdir(roots[0]);const match=n=>f.lstatSync(n,{throwIfNoEntry:false})?.isFile()&&require(\"crypto\").createHash(\"sha256\").update(f.readFileSync(n,\"utf8\").replace(/\\r\\n/g,\"\\n\")).digest(\"hex\")===\"473f61bd179b6166af53a36fd890884f6ea72d6fa6644bae5882972bec2c1902\";const helper=[\"data/default-user/extensions\",\"public/scripts/extensions/third-party\"].flatMap(dirs).map(d=>p.join(d,\"echo-rabbit-A51.cjs\")).find(match);if(!helper)stop(\"找不到匹配的留声兔 A65，请核对扩展文件\");const cfg=require(\"module\").createRequire(p.resolve(\"package.json\"))(\"yaml\").parse(f.readFileSync(\"config.yaml\",\"utf8\"));if(!Number.isInteger(cfg.port)||cfg.port<1||cfg.port>65535||(PORT64&&cfg.port!==PORT64))stop(\"酒馆端口不符，请核对目录和配置\");const sock=require(\"net\").createConnection(cfg.port,\"127.0.0.1\");sock.setTimeout(3000,()=>stop(\"无法确认酒馆已停止\"));sock.once(\"connect\",()=>stop(\"酒馆仍在运行，请保存聊天并停止酒馆后再粘贴\"));sock.once(\"error\",e=>{if(e.code!==\"ECONNREFUSED\")stop(\"无法确认端口空闲\");const call=(file,arg)=>run(process.execPath,[file,arg],{stdio:\"inherit\",env:{...process.env,NODE_ENV:\"production\"}}).status;if(call(helper,\"--link-start\")!==0)stop(\"设置未完成，请看上一条提示\");if(!match(\".echo-rabbit49.cjs\"))stop(\"联动版本未通过核对，未启动\");console.log(\"留声兔 · 正在启动酒馆，请稍候\");process.exitCode=call(\".echo-rabbit49.cjs\",\"--start\")??1});".replaceAll('PORT64',String(port))+"'"
+ return "node -e '"+"const f=require(\"fs\"),p=require(\"path\"),h=require(\"os\").homedir(),run=require(\"child_process\").spawnSync,stop=m=>{console.error(\"留声兔 · \"+m);process.exit(1)},has=f.existsSync,dirs=d=>has(d)?f.readdirSync(d,{withFileTypes:true}).filter(v=>v.isDirectory()&&!v.name.startsWith(\".\")).map(v=>p.join(d,v.name)):[],isST=d=>[\"server.js\",\"start.sh\",\"config.yaml\",\"data/default-user/settings.json\"].every(n=>has(p.join(d,n)));process.on(\"uncaughtException\",e=>stop(e.code===\"MODULE_NOT_FOUND\"?\"缺少酒馆依赖，请先按原方式启动一次酒馆\":\"无法核对本机文件，请检查安装目录、读取权限与配置\"));if(+process.versions.node.split(\".\")[0]<22)stop(\"需要 Node 22 或更高版本\");let cwd=process.cwd();while(cwd!==p.dirname(cwd)&&!has(p.join(cwd,\"server.js\")))cwd=p.dirname(cwd);const roots=has(p.join(cwd,\"server.js\"))?[cwd].filter(isST):dirs(h).filter(isST);if(roots.length!==1)stop(roots.length?\"找到多份酒馆，请进入要使用的酒馆目录再粘贴\":\"请进入已启动过的标准酒馆目录再粘贴\");process.chdir(roots[0]);const match=n=>f.lstatSync(n,{throwIfNoEntry:false})?.isFile()&&require(\"crypto\").createHash(\"sha256\").update(f.readFileSync(n,\"utf8\").replace(/\\r\\n/g,\"\\n\")).digest(\"hex\")===\"573f725f9072245f2ed84f137c485761f34f772e0313ae1b79dd6d2caf9c7e9d\";const helper=[\"data/default-user/extensions\",\"public/scripts/extensions/third-party\"].flatMap(dirs).map(d=>p.join(d,\"echo-rabbit-A51.cjs\")).find(match);if(!helper)stop(\"找不到匹配的留声兔 A66，请核对扩展文件\");const cfg=require(\"module\").createRequire(p.resolve(\"package.json\"))(\"yaml\").parse(f.readFileSync(\"config.yaml\",\"utf8\"));if(!Number.isInteger(cfg.port)||cfg.port<1||cfg.port>65535||(PORT64&&cfg.port!==PORT64))stop(\"酒馆端口不符，请核对目录和配置\");const sock=require(\"net\").createConnection(cfg.port,\"127.0.0.1\");sock.setTimeout(3000,()=>stop(\"无法确认酒馆已停止\"));sock.once(\"connect\",()=>stop(\"酒馆仍在运行，请保存聊天并停止酒馆后再粘贴\"));sock.once(\"error\",e=>{if(e.code!==\"ECONNREFUSED\")stop(\"无法确认端口空闲\");const call=(file,arg)=>run(process.execPath,[file,arg],{stdio:\"inherit\",env:{...process.env,NODE_ENV:\"production\"}}).status;if(call(helper,\"--link-start\")!==0)stop(\"设置未完成，请看上一条提示\");if(!match(\".echo-rabbit49.cjs\"))stop(\"联动版本未通过核对，未启动\");console.log(\"留声兔 · 正在启动酒馆，请稍候\");process.exitCode=call(\".echo-rabbit49.cjs\",\"--start\")??1});".replaceAll('PORT64',String(port))+"'"
 }
 function need63(){
  const local=demo64||local49;
  const old=!demo64&&!!link49&&!whole63;
  const title=old?'更新本机联动':'开启本机联动';
  const picture=`<span class="actor64" aria-hidden="true">${peek46()}<span class="disk64">${wax52(0,true)}</span><i></i><i></i></span>`;
- const intro=local?(old?'本次更新解决手机保存备份时的硬链接报错。只需更新一次。':'让兔兔带走整个 data 和全局扩展。只需在这台手机设置一次。'):'此页没有连接本机工具。仍可直接备份当前账号。';
+ const intro=local?(old?'新版重新排好了备份和恢复页面。更新一次本机联动就能使用。':'让兔兔带走整个 data 和全局扩展。只需在这台手机设置一次。'):'此页没有连接本机工具。仍可直接备份当前账号。';
  const how=local?`<ol>
  <li><i>1</i><div><b>保存聊天，复制下方命令</b><p>适用于本机单账号酒馆，Node 22 及以上。</p></div></li>
  <li><i>2</i><div><b>切到运行酒馆的 Termux</b><p>按 Ctrl + C 停止酒馆。看到命令提示符后，长按粘贴，按回车。</p></div></li>
@@ -2001,7 +2027,7 @@ function need63(){
 #guide64 .ways64 button+button{background:#fae8ef;color:#865169}
 #guide64 button:focus-visible{outline:2px solid #a892c3;outline-offset:2px}
 @media(max-width:350px){#guide64 .sleeve64{padding:10px 8px;gap:5px}#guide64 h3{font-size:14px}#guide64 li b{font-size:12px}#guide64 p{font-size:11.5px}}</style>
- <div id="guide64"><div class="sleeve64">${picture}<div><small>${demo64?'A65 · 手机设置':old?'已发现旧版联动':local?'首次设置 · 手机酒馆':'当前账号可用'}</small><h3>${local?title:'请在本机酒馆中开启'}</h3><p>${intro}</p></div></div>
+ <div id="guide64"><div class="sleeve64">${picture}<div><small>${demo64?'A66 · 手机设置':old?'已发现旧版联动':local?'首次设置 · 手机酒馆':'当前账号可用'}</small><h3>${local?title:'请在本机酒馆中开启'}</h3><p>${intro}</p></div></div>
  ${how}
  <div class="ways64">${demo64?'<button type="button" id="see64">预览联动后的清单</button>':'<button type="button" id="retry63">重新连接</button><button type="button" id="personal63">仅备份当前账号</button>'}</div>
  <p class="fine64">${demo64?'此页可复制真实设置命令。预览使用示例数据。':'账号备份无需联动，默认不含全局扩展、其他账号和运行配置。'}</p></div>`;
@@ -2073,9 +2099,9 @@ function wire49(){
 }
 function room49(){
  const back=tab49==='backup'?'exportsPage':'home';
- panel.innerHTML=head('本机联动',back)+'<iframe title="留声兔备份与恢复" id="desk49" referrerpolicy="no-referrer" style="display:block;background:transparent;border:none;width:100%;height:min(63dvh,530px)"></iframe><button class="link" id="old49">切换到普通模式</button>';
+ panel.innerHTML=head(tab49==='backup'?'全部数据':'恢复数据',back)+'<iframe title="留声兔备份与恢复" id="desk49" referrerpolicy="no-referrer" style="display:block;background:transparent;border:none;width:100%;height:min(61dvh,515px)"></iframe><button class="link" id="old49">切换到普通模式</button>';
  const frame=$('#desk49');frame.src=link49+'#'+tab49;
- if(tab49==='backup')$('#old49').textContent='仅备份当前账号';
+ if(tab49==='backup')$('#old49').textContent='仅备份当前账号';else $('#old49').hidden=true;
  $('#old49').onclick=()=>{if(tab49==='backup'){screen='exportsPage';render();open35('all')}else go('manual49')};
 }
 async function gate49(tab){
@@ -2125,9 +2151,9 @@ if(local49){
   const fallback=a.direct30?'已写入指定文件，不用再次下载。':downloaded?'已发起下载，请在浏览器下载记录里确认。若没有这份文件，再点「重新下载」。':'请选择保存方式，关闭页面前确认文件已保存。';
   d.innerHTML=`<button type="button" id="close29" aria-label="关闭保存提醒" autofocus>×</button>
     ${scene29()}
-    <h3 id="finished29">${a.direct30?'已保存到指定文件':downloaded?'已发起下载':'备份已生成'}</h3>
-    <div class="ticket29"><span style="word-break:break-all;overflow:visible;white-space:normal;font-size:12px;line-height:1.45">${esc(name)}</span><small>${amount(a.blob.size)}</small></div>
-    <p id="guide29">${fallback}${file?' 也可分享至自己的网盘。':''}</p>
+    <h3 id="finished29"><small style="display:block;font:12px/1.6 system-ui;letter-spacing:2px;color:#876984">留声兔　/　发行小票</small>${a.direct30?'已保存到指定文件':downloaded?'已发起下载':'备份已生成'}</h3>
+    <div class="ticket29"><span style="word-break:break-all;overflow:visible;white-space:normal;font-size:12px;line-height:1.45">${esc(name)}</span><small>${amount(a.blob.size)} · ${new Date(a.m.created||Date.now()).toLocaleString("zh-CN",{hour12:false})}</small></div>
+    <p id="guide29">${missing51?'请核对导出记录。':'已生成浏览器导出记录。'}${fallback}${file?' 也可分享至自己的网盘。':''}</p>
     <div id="warning29">${key?'<strong>压缩包内含 API 密钥，请勿分享给他人。</strong>':'请妥善保管这份私人备份。'}${a.locked?'<small>请单独保存密码，恢复时需要用到。</small>':''}</div>
     <div class="send29">${file?'<button type="button" id="share29">发送至……</button>':''}<button type="button" id="save29">${a.direct30?'另存一份':downloaded?'重新下载':'保存在本机'}</button></div>
     <p id="status29" role="status" aria-live="polite"></p>`;
@@ -2303,7 +2329,7 @@ if(local49){
   const dock=$('.songs27')||$('.liners')||$('.tearOff')||$('#pack').parentNode;
   dock.parentNode.insertBefore(info,dock);
   set('#dest30',async()=>{
-   if(output30){output30=null;$('#saveAs').oninput({target:$('#saveAs')});$('#dest30').textContent='直接写入新文件';return}
+   if(output30){output30=null;$('#dest30').textContent='直接写入新文件';return}
    try{
     const chosen=await window.showSaveFilePicker({suggestedName:archiveName48(scope,label,new Date(),rows.some(x=>x.path.startsWith('shared/'))),types:[{description:'留声兔 ZIP',accept:{'application/zip':['.zip']}}]});
     check(!((await chosen.getFile()).size)&&/\.zip$/i.test(chosen.name),'请选择一个新的 ZIP 文件，不会覆盖已有内容。');
@@ -2731,7 +2757,7 @@ if(local49){
   }catch{p.issue29='密钥文件读取失败，未包含密钥'}
  }
  const openScope=which=>open35(which);
- const pressing=()=>['private24','archive20','confirm20','done20','recover','ready19','done19','exportsPage','sizes','folders','roles','choose','audit','dataSaved','select','review','saved'].includes(screen)||(screen==='fileList'&&['audit','dataSaved'].includes(recordBack));
+ const pressing=()=>['localDesk49','show63','library','private24','archive20','confirm20','done20','recover','ready19','done19','exportsPage','sizes','folders','roles','choose','audit','dataSaved','select','review','saved'].includes(screen)||(screen==='fileList'&&['audit','dataSaved'].includes(recordBack));
  const colors=['#baa5e1','#ffbbd5','#e8bc9d','#a78ca1','#fce5ec','#af98c0'];
  function gramophone(rows,parts,total){
   const arcs=parts.slice(0,5).map(p=>p.size);
@@ -4003,7 +4029,7 @@ function linerGroups(rows){
     </button>
     <div class="ink27"><div class="source27">${userDir?.auto35?'酒馆 · ':local?'本机 · ':''}${esc(inv.rootName)}</div>
     <strong>${n} <em>${unit}</em></strong><span>${rows.length} 个文件 · 原始大小</span>
-    <label class="title27"><input id="saveAs" maxlength="48" aria-label="存档名" value="${esc(label)}" placeholder="存档名" spellcheck="false"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path fill="#db96af" stroke="#77435e" stroke-width="1.6" d="M2 18l1-5L14 2q4-2 4 4L7 17Z M11 5l4 4M3 13l4 4"/></svg></label>
+
     </div><i class="spark27"></i><i class="spark27 twin27"></i>
    </div>
    <div id="albumRack" hidden>${names.map((name,i)=>`<button data-artwork="${i}" aria-label="封面 · ${name}" aria-pressed="${i===sleeve}">${jacket(i)}<span>${name}</span></button>`).join('')}</div>
@@ -4090,10 +4116,10 @@ function linerGroups(rows){
     </div>
    </div>
    <div id="albumRack" hidden>${names.map((name,i)=>`<button data-artwork="${i}" aria-pressed="${i===sleeve}">${jacket(i)}<span>${name}</span></button>`).join('')}</div>
-   <div class="handLine"><label for="saveAs">存档名</label>
-    <input id="saveAs" maxlength="48" autocomplete="off" value="${esc(label)}" placeholder="酒馆数据">
-    <label for="saveAs" class="penMark" aria-label="修改存档名"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(38 12 12)" stroke-width="1.5" stroke="#774d5e" stroke-linejoin="round"><path d="M9 3Q12 1 15 3V17L12 22L9 17Z" fill="#f7bfd7"/><path d="M9 6H15M9 17H15L12 22Z" fill="#ffeacc"/><path d="M11 20H13L12 22Z"/></g></svg></label>
-   </div>
+
+
+
+
    ${can24()?door24():''}
    ${can24()&&link24()?'<p class="alert24">部分档案未带对应密钥。换设备后可能需要重新绑定。</p>':''}
    <div class="liners">
@@ -4129,7 +4155,7 @@ function linerGroups(rows){
   const rows=pickedRows15(),notes=notesFor(rows),total=sizeOf(rows);
   panel.innerHTML=(scope==='all'||scope==='role'||scope==='custom')?liner(rows,notes,total):head('核对导出内容','choose',locationLabel())+
    `<div class="sum receipt"><div id="coverReceipt">${recordArt(sleeve)}</div><div class="grow"><h3>${scope==='ext'?'扩展数据':'所选数据'} · ${rows.length} 个文件</h3><small>${esc(inv.rootName)}</small><b class="rawSize">原始大小 · ${amount(total)}</b></div><button class="link" id="adjust">调整</button></div>
-    <label for="saveAs">存档名</label><input id="saveAs" maxlength="48" value="${esc(label)}">
+
     <div class="printChoices">${names.map((name,i)=>`<button data-artwork="${i}" aria-label="封面 · ${name}" aria-pressed="${i===sleeve}">${jacket(i)}</button>`).join('')}</div>
     <div class="totals">${measure(rows).map(({id,count,size})=>`<div class="stat"><span>${typeLabel(id)} · ${count}</span><small>${amount(size)}</small></div>`).join('')}</div>
     ${rows.some(f=>f.path==='user/settings.json')?'<small>设置项合并为原始 settings.json，其中包含的扩展设置与正则只计一次。</small>':''}
@@ -4139,10 +4165,10 @@ function linerGroups(rows){
     <div class="bottom pin"><button id="seeAll" class="link">查看文件</button><button id="pack" class="btn red">下载 ZIP</button></div>`;
   set('#private24',enter24);
   if(scope==='all')bind27();if(typeof root.appendChild==='function')target30(rows);
-  const preview48=document.createElement('div');preview48.className='name48';preview48.id='fileName48';
-  const name48=()=>preview48.textContent='文件名预览　'+(output30?.name||archiveName48(scope,label.trim()||'酒馆数据',new Date(),rows.some(x=>x.path.startsWith('shared/'))));
-  const btn48=$('#pack');if(btn48)(btn48.closest('.tearOff')||btn48).before(preview48);
-  name48();$('#saveAs').oninput=e=>{label=e.target.value;name48()};
+
+
+
+
   const full=scope==='all'||scope==='role'||scope==='custom';
   const rack=open=>{
    $('#swapArt').setAttribute('aria-expanded',String(open));
@@ -4882,11 +4908,11 @@ function linerGroups(rows){
  function ask24(create){
   return new Promise(resolve=>{
    const d=document.createElement('dialog');d.className='reject21 password24';d.setAttribute('aria-labelledby','title24');
-   d.innerHTML=`<form autocomplete="off">${stamp24()}<h3 id="title24">${create?'设置备份密码':'解锁私人唱片'}</h3>
+   d.innerHTML=`<form autocomplete="on">${stamp24()}<h3 id="title24">${create?'设置备份密码':'解锁私人唱片'}</h3>
    <p>${create?'整个 ZIP 的内容都会加密。请记好密码，忘记后无法找回。':'输入导出时设置的密码，解锁后再核对备份内容。'}</p>
-   <input type="password" id="password24" maxlength="256" autocomplete="${create?'new-password':'off'}" aria-label="备份密码" placeholder="${create?'至少 10 位，建议使用长密码':'输入备份密码'}" autofocus>
-   ${create?'<input type="password" id="again24" autocomplete="new-password" maxlength="256" aria-label="确认密码" placeholder="再输入一次密码">':''}
-   <small role="alert" id="notice24"></small>
+   <input type="password" id="password24" maxlength="256" name="password" autocomplete="${create?'new-password':'current-password'}" aria-label="备份密码" placeholder="${create?'至少 10 位，建议使用长密码':'输入备份密码'}" autofocus>
+   ${create?'<input type="password" id="again24" name="confirm" autocomplete="new-password" maxlength="256" aria-label="确认密码" placeholder="再输入一次密码">':''}
+   ${create?'<label style="display:flex;align-items:center;gap:6px;font-size:12px;margin:8px 0"><input type="checkbox" id="hold66" style="width:16px;height:16px;margin:0">本页打开期间复用密码</label>':''}<small role="alert" id="notice24"></small>
    <div class="choices21"><button type="button" id="cancel24">取消</button><button type="submit" id="proceed24">${create?'加密导出':'解锁'}</button></div></form>`;
    root.appendChild(d);
    const form=d.querySelector('form'),pw=d.querySelector('#password24');
@@ -4898,8 +4924,17 @@ function linerGroups(rows){
     const warning=d.querySelector('#notice24');
     if(!pw.value||create&&pw.value.trim().length<10){warning.textContent=create?'请设置至少 10 位密码。':'请输入备份密码。';return}
     if(create&&pw.value!==d.querySelector('#again24').value){warning.textContent='两次密码不一致，请检查。';return}
+    if(create&&d.querySelector('#hold66').checked)held66=pw.value;
     finish(pw.value)
    };
+   if(create&&held66){
+    d.querySelector('#title24').textContent='使用本次备份密码';
+    d.querySelector('p').textContent='刷新或关闭酒馆网页后清除。';
+    pw.style.display='none';d.querySelector('#again24').style.display='none';d.querySelector('#hold66').parentElement.style.display='none';
+    const forget=document.createElement('button');forget.type='button';forget.textContent='忘记并更换';forget.className='link';
+    d.querySelector('.choices21').before(forget);forget.onclick=()=>{held66='';d.close();d.remove();resolve(ask24(true))};
+    form.onsubmit=e=>{e.preventDefault();finish(held66||null)}
+   }
    d.showModal()
   })
  }
@@ -5971,7 +6006,7 @@ function review(){
      <small id="roleSize">${live?'生成时统计大小':'计算原始大小…'}</small>
     </div>
    </div>
-   <div class="handLine"><label for="title">唱片名</label><input id="title" maxlength="48" value="${esc(title)}" placeholder="给唱片取个名字"><label for="title" class="penMark" aria-label="修改存档名"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(38 12 12)" stroke-width="1.5" stroke="#774d5e" stroke-linejoin="round"><path d="M9 3Q12 1 15 3V17L12 22L9 17Z" fill="#f7bfd7"/><path d="M9 6H15M9 17H15L12 22Z" fill="#ffeacc"/><path d="M11 20H13L12 22Z"/></g></svg></label></div>
+
    <div class="tapeRackTitle"><b>封面插画</b><small id="artTitle">${names[cover]}</small></div>
    <div id="albumRack">${names.map((s,i)=>`<button data-cover="${i}" aria-label="${s}" aria-pressed="${cover===i}">${jacket(i)}</button>`).join('')}</div>
    <details class="side12"><summary>核对收录内容</summary><p>${esc(source.id)}</p>
@@ -5985,7 +6020,7 @@ function review(){
    <p class="privateLine">示例唱片上限 32 MiB。本机数据支持 ZIP64。</p></div>`;
   roleSize();
   each('[data-cover]',b=>b.onclick=()=>{cover=+b.dataset.cover;$('#jacket').innerHTML=linerArt(cover,2);$('#artTitle').textContent=names[cover];each('[data-cover]',v=>v.setAttribute('aria-pressed',+v.dataset.cover===cover))});
-  $('#title').oninput=e=>title=e.target.value;
+  
   set('#make',()=>job(async()=>{
    const step=startPress30(title||source.name,0,false);let idx=0;
    const a=await buildArchive(source,chosenTalk,title.trim()||source.name,msg=>step({status:msg,pct:95*(++idx)/(1+chosenTalk.length)}),cover,demoOutput15());
@@ -6115,7 +6150,7 @@ ${alarmStyle59}
 #ticket .art{position:absolute;left:12px;bottom:10px;height:98px;animation:bounce .8s ease}#ticket strong{display:block;font-size:17px}#ticket small{color:#7d6a5e;letter-spacing:2px;font-size:10px}
 #enter{margin-top:10px;padding:6px 18px;background:#322318;color:#f5d7e8;border-radius:11px;font-size:13px}#later{position:absolute;top:2px;right:4px;width:32px;height:32px;font-size:19px}
 @media(prefers-reduced-motion:reduce){#ticket .art{animation:none}}
-</style><div id="stage"><button hidden id="friend" aria-label="留声兔，双击打开大厅"></button></div><div id="chatAlarm" class="alarm" role="status" aria-live="polite" aria-atomic="true" hidden></div><div id="echo" tabindex="-1" hidden></div><aside id="ticket" role="dialog" aria-label="唱片店开业邀请券" hidden><span class="art art6"></span><small>开业邀请券 · A65</small><strong>留声兔唱片店</strong><button id="enter">进入大厅</button><button id="later" aria-label="稍后再看">×</button></aside>`;
+</style><div id="stage"><button hidden id="friend" aria-label="留声兔，双击打开大厅"></button></div><div id="chatAlarm" class="alarm" role="status" aria-live="polite" aria-atomic="true" hidden></div><div id="echo" tabindex="-1" hidden></div><aside id="ticket" role="dialog" aria-label="唱片店开业邀请券" hidden><span class="art art6"></span><small>开业邀请券 · A66</small><strong>留声兔唱片店</strong><button id="enter">进入大厅</button><button id="later" aria-label="稍后再看">×</button></aside>`;
 document.body.append(shell);
 const host=q('#echo'),stage=q('#stage'),rabbit=q('#friend'),ticket=q('#ticket');
 const key31='echo.rabbit.31.';
