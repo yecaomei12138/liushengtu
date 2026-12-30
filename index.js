@@ -1940,40 +1940,136 @@ async function detect49(){
 }
 function desk48(){
  if(link49&&whole63)return '<p class="guide49">已连接 · 全部数据包含 data 与全局扩展</p>';
- if(link49)return '<div class="help48"><p>联动工具需要更新。先保存聊天、停止酒馆，再到酒馆根目录执行更新命令，照常启动。</p><button type="button" class="link" id="copy49">复制更新命令</button><code id="cmd49" style="white-space:pre-wrap;overflow-wrap:anywhere"></code></div>';
- if(!local49)return '<p class="guide49">浏览器模式 · 只读取你选择的资料</p>';
- return '<details class="help48"><summary>开启本机联动　·　仅首次设置</summary><p>开启后「全部数据」会核对整个 data 和全局扩展，也能在这里恢复和撤销。适用于本机单账号酒馆。</p><p>先停止酒馆。在酒馆目录运行安装命令，工具会先备份再修改标准 start.sh。以后照常用 bash start.sh 启动。</p><button type="button" class="link" id="copy49">复制安装命令</button><code id="cmd49" style="display:block;white-space:pre-wrap;overflow-wrap:anywhere"></code></details>'
+ if(!local49)return '<p class="guide49">当前账号可直接备份。完整搬家需在本机开启联动。</p>';
+ return '<button type="button" class="link" id="copy49">'+(link49?'更新本机联动':'开启本机联动 · 只需一次')+'</button>'
 }
-function wire49(){
- const button=$('#copy49');if(!button)return;
- const run=async()=>{
-  let folder='liushengtu',kind='data/default-user/extensions';
-  try{
-   const c=window.SillyTavern?.getContext?.();
-   const r=await fetch('/api/extensions/discover',{headers:c?.getRequestHeaders?.()||{}});
-   const list=await r.json();
-   const tag=Array.from(document.scripts).find(s=>/\/scripts\/extensions\/third-party\/[^/]+\/index\.js(?:[?#]|$)/.test(s.src)&&/(?:liushengtu|echo[-_]rabbit)/i.test(s.src));
-   const hit=list.find(x=>['global','local'].includes(x.type)&&x.name===(tag?new URL(tag.src).pathname.split('/extensions/')[1].split('/index.js')[0]:'third-party/liushengtu'));
-   if(hit&&/^third-party\/[a-zA-Z0-9_-]+$/.test(hit.name)){
-    folder=hit.name.split('/')[1];if(hit.type==='global')kind='public/scripts/extensions/third-party'
-   }
-  }catch{}
-  const line='node '+kind+'/'+folder+'/echo-rabbit-A51.cjs --link-start';
-  $('#cmd49').textContent=line;
-  try{await navigator.clipboard.writeText(line);button.textContent='已复制，安装后照常启动'}catch{button.textContent='长按下方命令复制'}
- };
- button.onclick=()=>run().catch(()=>{});
+const demo64=false;
+let round64=0,waiting64=false;
+function copyLine64(){
+ const port=demo64?0:Number(location.port||80);
+ return "node -e '"+"const f=require(\"fs\"),p=require(\"path\"),h=require(\"os\").homedir(),run=require(\"child_process\").spawnSync,stop=m=>{console.error(\"留声兔 · \"+m);process.exit(1)},has=f.existsSync,dirs=d=>has(d)?f.readdirSync(d,{withFileTypes:true}).filter(v=>v.isDirectory()&&!v.name.startsWith(\".\")).map(v=>p.join(d,v.name)):[],isST=d=>[\"server.js\",\"start.sh\",\"config.yaml\",\"data/default-user/settings.json\"].every(n=>has(p.join(d,n)));process.on(\"uncaughtException\",e=>stop(e.code===\"MODULE_NOT_FOUND\"?\"缺少酒馆依赖，请先按原方式启动一次酒馆\":\"无法核对本机文件，请检查安装目录、读取权限与配置\"));if(+process.versions.node.split(\".\")[0]<22)stop(\"需要 Node 22 或更高版本\");let cwd=process.cwd();while(cwd!==p.dirname(cwd)&&!has(p.join(cwd,\"server.js\")))cwd=p.dirname(cwd);const roots=has(p.join(cwd,\"server.js\"))?[cwd].filter(isST):dirs(h).filter(isST);if(roots.length!==1)stop(roots.length?\"找到多份酒馆，请进入要使用的酒馆目录再粘贴\":\"请进入已启动过的标准酒馆目录再粘贴\");process.chdir(roots[0]);const match=n=>f.lstatSync(n,{throwIfNoEntry:false})?.isFile()&&require(\"crypto\").createHash(\"sha256\").update(f.readFileSync(n,\"utf8\").replace(/\\r\\n/g,\"\\n\")).digest(\"hex\")===\"e915e3fba0de2b4db5f5398218955fe387338ed8668a76af5a733df7cf6fe1fc\";const helper=[\"data/default-user/extensions\",\"public/scripts/extensions/third-party\"].flatMap(dirs).map(d=>p.join(d,\"echo-rabbit-A51.cjs\")).find(match);if(!helper)stop(\"找不到匹配的留声兔 A63 或 A64，请核对扩展文件\");const cfg=require(\"module\").createRequire(p.resolve(\"package.json\"))(\"yaml\").parse(f.readFileSync(\"config.yaml\",\"utf8\"));if(!Number.isInteger(cfg.port)||cfg.port<1||cfg.port>65535||(PORT64&&cfg.port!==PORT64))stop(\"酒馆端口不符，请核对目录和配置\");const sock=require(\"net\").createConnection(cfg.port,\"127.0.0.1\");sock.setTimeout(3000,()=>stop(\"无法确认酒馆已停止\"));sock.once(\"connect\",()=>stop(\"酒馆仍在运行，请保存聊天并停止酒馆后再粘贴\"));sock.once(\"error\",e=>{if(e.code!==\"ECONNREFUSED\")stop(\"无法确认端口空闲\");const call=(file,arg)=>run(process.execPath,[file,arg],{stdio:\"inherit\",env:{...process.env,NODE_ENV:\"production\"}}).status;if(call(helper,\"--link-start\")!==0)stop(\"设置未完成，请看上一条提示\");if(!match(\".echo-rabbit49.cjs\"))stop(\"联动版本未通过核对，未启动\");console.log(\"留声兔 · 正在启动酒馆，请稍候\");process.exitCode=call(\".echo-rabbit49.cjs\",\"--start\")??1});".replaceAll('PORT64',String(port))+"'"
 }
 function need63(){
- panel.innerHTML=head('全部数据','exportsPage')+`<div class="help48" style="border-radius:18px;padding:14px;background:linear-gradient(120deg,#e9e1f6,#fbe6f1)">
- <h3 style="font-size:15px;margin:0 0 7px">${link49?'联动工具需要更新':'暂时无法打包全部数据'}</h3>
- <p>当前只能自动读取账号资料。尚未核对这两处文件，未生成搬家包。</p>
- <p><b>酒馆数据</b>　data 全目录<br><b>全局扩展</b>　third-party</p></div>
- ${desk48()}
- <button class="btn red" id="retry63">重新连接</button>
- <button class="link" id="personal63">仅备份当前账号</button><p class="soft">账号备份默认不含全局扩展，也不含其他账号和运行配置。</p>`;
- $('#retry63').onclick=()=>gate49('backup');
- $('#personal63').onclick=()=>{drop35();screen='exportsPage';render();open35('all',true)}
+ const local=demo64||local49;
+ const old=!demo64&&!!link49&&!whole63;
+ const title=old?'更新本机联动':'开启本机联动';
+ const picture=`<span class="actor64" aria-hidden="true">${peek46()}<span class="disk64">${wax52(0,true)}</span><i></i><i></i></span>`;
+ const intro=local?(old?'旧版只备份当前账号和扩展。更新后可以带走整个 data。':'让兔兔带走整个 data 和全局扩展。只需在这台手机设置一次。'):'此页没有连接本机工具。仍可直接备份当前账号。';
+ const how=local?`<ol>
+ <li><i>1</i><div><b>保存聊天，复制下方命令</b><p>适用于本机单账号酒馆，Node 22 及以上。</p></div></li>
+ <li><i>2</i><div><b>切到运行酒馆的 Termux</b><p>按 Ctrl + C 停止酒馆。看到命令提示符后，长按粘贴，按回车。</p></div></li>
+ <li><i>3</i><div><b>酒馆会自动启动</b><p>看到「已连接本机酒馆」后，${demo64?'回到原来的酒馆网页，刷新后点「全部数据」。':'回到这里，兔兔会自动重连。'}</p></div></li>
+ </ol>
+ <p class="fine64">命令会查找并核对本地留声兔，备份并修改标准 start.sh。以后照常用 bash start.sh 启动。复制不会执行命令。</p>
+ <button class="main64" id="copy49" type="button">${old?'复制更新命令':'复制开启命令'}</button>
+ <p id="status64" role="status" aria-live="polite"></p>
+ <details id="inspect64"><summary>查看命令与撤销方法</summary>
+ <textarea id="cmd49" aria-label="留声兔联动命令" readonly spellcheck="false" autocapitalize="off"></textarea>
+ <p>只在自己管理的酒馆执行。找不到或有多份酒馆时，进入对应的酒馆目录再粘贴。取消联动请先停酒馆，在酒馆目录执行 <code>node .echo-rabbit49.cjs --unlink-start</code>。</p></details>`:`<p class="fine64">请在运行酒馆的手机上，使用本机 HTTP 地址 127.0.0.1 或 localhost 打开。多账号、远程和自定义启动器可使用离线管理员备份台。</p><p id="status64" role="status"></p>`;
+ panel.innerHTML=head('全部数据','exportsPage')+`<style>#guide64{margin:4px 0 0;text-align:left;font-size:13px;line-height:1.55;color:#492f3c;letter-spacing:.015em}
+#guide64 *{box-sizing:border-box}
+#guide64 [hidden]{display:none!important}
+#guide64 .sleeve64{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:12px;padding:13px 12px 13px 15px;border:1px solid white;border-radius:19px;background:linear-gradient(117deg,#e4d9f3,#fbe4ef 85%);box-shadow:0 3px 10px #70456911}
+#guide64 .sleeve64:before{content:'';position:absolute;inset:0;background:repeating-radial-gradient(circle at 18% 49%,transparent 0 7px,#fff5 7px 8px,transparent 8px 10px);z-index:-1;mask-image:linear-gradient(90deg,#000,transparent 62%)}
+#guide64 .actor64{display:block;width:71px;flex:none;position:relative;height:69px;pointer-events:none}
+#guide64 .peek46{position:absolute;top:0;left:0;width:70px;transform-origin:center 86%;animation:peep64 4.8s ease-in-out infinite}
+#guide64 .disk64{position:absolute;bottom:0;width:36px;height:36px;left:18px;border-radius:50%;filter:drop-shadow(0 2px 2px #69496740);animation:spin64 9s linear infinite}
+#guide64 .actor64 i{position:absolute;width:12px;height:9px;bottom:14px;border:1.5px solid #663e43;left:12px;border-radius:60%;background:#fffaf2;transform:rotate(31deg)}
+#guide64 .actor64 i+i{right:12px;left:auto;transform:rotate(-31deg)}
+@keyframes peep64{0%,60%,100%{transform:rotate(-4deg)}70%,84%{transform:rotate(5deg) translateY(-2px)}76%{transform:rotate(4deg) translateY(0)}}
+@keyframes spin64{to{transform:rotate(360deg)}}
+:host([quiet]) #guide64 *{animation:none!important}
+@media(prefers-reduced-motion:reduce){#guide64 *{animation:none!important}}
+#guide64 h3{font:inherit;font-size:15px;font-weight:750;letter-spacing:.045em;line-height:1.4;color:#42293b;margin:2px 0 4px}
+#guide64 p{font-size:12px;color:#765665;margin:0;line-height:1.55}
+#guide64 small{font-size:10px;letter-spacing:.08em;color:#835776}
+#guide64 ol{list-style:none;padding:0 3px;margin:15px 0 10px;display:grid;gap:10px}
+#guide64 li{display:grid;grid-template-columns:23px minmax(0,1fr);gap:9px;align-items:start}
+#guide64 li b{display:block;color:#533743;font-weight:650;font-size:13px;line-height:1.7}
+#guide64 li i{display:grid;place-items:center;border-radius:50%;font:italic bold 13px/1 Georgia;height:22px;width:22px;color:#654677;background:#eee6fa;box-shadow:inset 0 -1px 1px #927bb122}
+#guide64 li:nth-child(2) i{background:#f9e0ec;color:#92556e}
+#guide64 .main64{display:block;width:100%;min-height:43px;font:inherit;letter-spacing:.06em;font-weight:700;background:#4c3040;color:#fff7fb;margin:12px 0 8px;padding:9px 8px;border:0;border-radius:13px;box-shadow:0 3px 0 #34212a;touch-action:manipulation}
+#guide64 .main64:active{transform:translateY(2px);box-shadow:none}
+#guide64 .main64[data-ready]{background:#755586}
+#guide64 #status64{font-size:12px;color:#87536f;text-align:center;overflow-wrap:anywhere}
+#guide64 .fine64{font-size:11px;line-height:1.6;color:#78626c;margin:10px 2px 6px}
+#guide64 details{font-size:11.5px;color:#866084;margin:8px 2px;line-height:1.6}
+#guide64 summary{padding:3px 0;cursor:pointer}
+#guide64 textarea{width:100%;padding:7px;font:11px/1.45 monospace;resize:vertical;height:78px;background:#fff9fd;border:1px solid #eadbe6;border-radius:8px;color:#523948;user-select:text;-webkit-user-select:text;white-space:pre-wrap;overflow-wrap:anywhere}
+#guide64 .ways64{display:flex;justify-content:space-around;gap:6px;align-items:center;margin-top:10px}
+#guide64 .ways64 button{font:inherit;font-size:12px;border-radius:11px;flex:1;min-height:37px;line-height:1.4;color:#694875;background:#f0eaf7;border:0;cursor:pointer;padding:7px 3px}
+#guide64 .ways64 button+button{background:#fae8ef;color:#865169}
+#guide64 button:focus-visible{outline:2px solid #a892c3;outline-offset:2px}
+@media(max-width:350px){#guide64 .sleeve64{padding:10px 8px;gap:5px}#guide64 h3{font-size:14px}#guide64 li b{font-size:12px}#guide64 p{font-size:11.5px}}</style>
+ <div id="guide64"><div class="sleeve64">${picture}<div><small>${demo64?'A63 / A64 · 手机设置':old?'已发现旧版联动':local?'首次设置 · 手机酒馆':'当前账号可用'}</small><h3>${local?title:'请在本机酒馆中开启'}</h3><p>${intro}</p></div></div>
+ ${how}
+ <div class="ways64">${demo64?'<button type="button" id="see64">预览联动后的清单</button>':'<button type="button" id="retry63">重新连接</button><button type="button" id="personal63">仅备份当前账号</button>'}</div>
+ <p class="fine64">${demo64?'此页可复制真实设置命令。预览使用示例数据。':'账号备份无需联动，默认不含全局扩展、其他账号和运行配置。'}</p></div>`;
+ if(demo64){$('#see64').onclick=()=>go('show63');return}
+ $('#retry63').onclick=()=>probe64(true);
+ $('#personal63').onclick=()=>{waiting64=false;drop35();screen='exportsPage';render();open35('all',true)}
+}
+async function probe64(manual=false){
+ if(demo64||host.hidden||screen!=='need63'||(!manual&&document.hidden))return;
+ const page=$('#guide64'),status=$('#status64');if(!page||!status||page.dataset.checking)return;
+ page.dataset.checking='yes';
+ if(manual)status.textContent='正在检查本机联动…';
+ let address=await detect49();
+ if(address&&whole63&&waiting64&&page.isConnected){
+  status.textContent='找到本机酒馆了，正在确认连接…';
+  // The marker can be served before the backup helper has finished its startup check.
+  await new Promise(done=>setTimeout(done,1500));
+  if(!page.isConnected||host.hidden||screen!=='need63'){delete page.dataset.checking;return}
+  if(address!==await detect49())address=''
+ }
+ delete page.dataset.checking;
+ if(!page.isConnected||host.hidden||screen!=='need63')return;
+ if(address&&whole63){
+  link49=address;waiting64=false;tab49='backup';drop35();go('localDesk49');return
+ }
+ if(manual)status.textContent=address?'检测到旧版联动，请先更新。':'还没有连接。已执行命令的话，请看 Termux 最后一条提示。'
+}
+function watch64(){
+ if(demo64)return;
+ const seq=++round64,until=Date.now()+180000;
+ waiting64=true;
+ const poll=async()=>{
+  if(!waiting64||seq!==round64||host.hidden||screen!=='need63'||Date.now()>until)return;
+  if(!document.hidden)await probe64();
+  if(waiting64&&seq===round64)setTimeout(poll,3000)
+ };
+ setTimeout(poll,2400)
+}
+if(!demo64&&!live){
+ const again=()=>{if(waiting64&&!document.hidden&&screen==='need63'&&!host.hidden){probe64();watch64()}};
+ document.addEventListener('visibilitychange',again);window.addEventListener('pageshow',again);window.addEventListener('focus',again)
+}
+function wire49(){
+ const button=$('#copy49');
+ if(!button)return;
+ if(!$('#guide64')){button.onclick=()=>go('need63');return}
+ const code=$('#cmd49'),status=$('#status64'),line=copyLine64();
+ code.value=line;
+ code.onclick=()=>code.select();
+ button.onclick=async()=>{
+  let copied=false;
+  try{await navigator.clipboard.writeText(line);copied=true}catch{}
+  if(!button.isConnected)return;
+  if(!copied){
+   const details=$('#inspect64');details.open=true;
+   code.focus();code.select();code.setSelectionRange(0,line.length);
+   try{copied=document.execCommand('copy')===true}catch{}
+   if(copied)details.open=false;
+  }
+  if(!copied){
+   status.textContent='浏览器未允许复制。长按下方命令，全选后复制。';
+   code.scrollIntoView({block:'nearest'})
+  }else{
+   button.dataset.ready='yes';button.textContent='已复制 · 再复制一次';
+   status.textContent='去 Termux 停止酒馆，再粘贴并回车。'
+  }
+  watch64()
+ }
 }
 function room49(){
  const back=tab49==='backup'?'exportsPage':'home';
@@ -1989,7 +2085,7 @@ async function gate49(tab){
  if(before!==screen||busy||host.hidden)return;
  link49=url;tab49=tab;
  if(tab==='backup'&&(!url||!whole63)){go('need63');return}
- if(url){if(tab==='backup')drop35();go('localDesk49')}
+ if(url){waiting64=false;if(tab==='backup')drop35();go('localDesk49')}
  else go('manual49')
 }
 if(local49){
@@ -2738,7 +2834,7 @@ if(local49){
    </div>
    <button id="onlyExt" class="cable">${plug}<b>只导出扩展</b><small id="extSize"></small></button>
    <div class="origins"><span><small>${userDir?.auto35?'已读取 · '+userDir.time35:local?'手动来源':'自动匹配'}</small><b>${local?esc(userDir.rootName):'当前酒馆账户'}</b></span>${userDir?.auto35?'<button class="link" id="refresh35">刷新</button>':''}<button class="btn" data-route="folders">更多来源</button></div>
-   <small class="linkStatus">${sharedDir?'已补充全局扩展':local&&!userDir.auto35?'使用手动目录':'上方统计为账号资料，全部数据会单独核对两个目录。'}</small>${desk48()}`;
+   <small class="linkStatus">${sharedDir?'已补充全局扩展':local&&!userDir.auto35?'使用手动目录':'账号资料可直接导出。全部数据将核对两个目录。'}</small>${desk48()}`;
   set('#refresh35',()=>open35('exportsPage',true));
   set('#bytesPanel',()=>open35('sizes'));
   if(local)paintSize();else{$('#bytesPanel').innerHTML=gramophone([],[],0);$('#bytesPanel').disabled=false}
@@ -5219,7 +5315,7 @@ async function library(){
  }else{
   browser();
   if(local49){
-   target.insertAdjacentHTML('beforeend',url?'<div class="help48"><p>更新本机联动即可查看仓库占用。复制命令，保存聊天并停止酒馆，在酒馆目录执行一次，再照常启动。</p><button class="link" id="copy49">复制更新命令</button><code style="display:block;overflow-wrap:anywhere" id="cmd49"></code></div>':desk48());
+   target.insertAdjacentHTML('beforeend',url?'<button class="link" id="copy49">更新本机联动</button>':desk48());
    wire49()
   }
  }
@@ -5940,7 +6036,7 @@ function review(){
   each('[data-get]',b=>b.onclick=()=>{const v=[...tray.values()][+b.dataset.get];saveOne(v.title,v.raw)})
  }
  function help(){
-  panel.innerHTML=head('使用说明')+`<div class="guide">${[['导出数据','全部数据会核对整个 data 与全局第三方扩展，默认带上账号密钥文件，可取消。config.yaml 需手动勾选。只想带走部分资料可点自选数据，或按角色打包。没有新版联动时可单独做账号备份。含密钥的备份请勿分享给他人。联动打包时可以离开网页，保持终端运行。普通模式打包时请保持网页打开。'],['定时导出提醒','在大厅选择频率和时间，打开定时开关后生效。到点时，在酒馆页面就能看到提醒，无需召唤小兔。关闭网页期间无法提醒，再次进入时只补一条。选择「10 分钟后」只推迟本次，「跳过本次」等下个周期。预览不会开启定时。'],['恢复数据','导入留声兔导出的原始 ZIP，核对范围、目标和同名文件后再恢复。含API 连接设置的备份需要密码。联动模式会在确认后暂时重启酒馆。普通模式写入前先停止酒馆。示例唱片仅供试读。'],['陪伴模式','在大厅点「陪伴模式」，再点「召唤留声兔」。轻点摸摸，拖动换位置，双击回大厅，长按打开设置或私藏唱片箱。小兔会自己看书、打盹和收集唱片。开启「自由散步」后，它偶尔会躲在屏幕边缘探头。把它拖到左边或右边松手也能看到。把小兔拖到输入框上沿中间，它会沿着边框散步、坐下晃脚。开启随机摘录时，它偶尔会甩出小唱片贴住一个词，轻点聊天就能揭开。贴纸不改原文。开启「减少动效」可暂停这些动作。黑胶图鉴收录 12 张聊天掉落的普通款和 4 张大厅拨盘掉落的隐藏款。随机摘录默认开启，可在陪伴设置中暂停。私藏唱片箱只保留本浏览器当前账户最新的 20 条摘录，不随备份导出。点「收起留声兔」即可停止陪伴。'],['留声档案','查看导出时间、文件名和清单。可在本机仓库把 ZIP 发送到私人网盘，确认上传后再清理。删除压缩包保留记录。小兔的唱片收在陪伴模式。']].map(([k,v],i)=>`<div class="albumhead"><span class="art art${[1,6,2,3,4][i]}"></span><div class="grow"><h3>${k}</h3><p>${v}</p></div></div>`).join('')}</div><div class="notice">离线示例不连接酒馆。存档未经加密，请妥善保管。</div><div class="credit">野草莓酸不酸出品　·　特邀苦力 六点三答应</div>`
+  panel.innerHTML=head('使用说明')+`<div class="guide">${[['导出数据','全部数据会核对整个 data 与全局第三方扩展，默认带上账号密钥文件，可取消。config.yaml 需手动勾选。只想带走部分资料可点自选数据，或按角色打包。没有联动时可直接备份当前账号。完整搬家请先在「全部数据」复制命令，保存聊天，在 Termux 停止酒馆后粘贴并回车。含密钥的备份请勿分享给他人。联动打包时可以离开网页，保持终端运行。普通模式打包时请保持网页打开。'],['定时导出提醒','在大厅选择频率和时间，打开定时开关后生效。到点时，在酒馆页面就能看到提醒，无需召唤小兔。关闭网页期间无法提醒，再次进入时只补一条。选择「10 分钟后」只推迟本次，「跳过本次」等下个周期。预览不会开启定时。'],['恢复数据','导入留声兔导出的原始 ZIP，核对范围、目标和同名文件后再恢复。含API 连接设置的备份需要密码。联动模式会在确认后暂时重启酒馆。普通模式写入前先停止酒馆。示例唱片仅供试读。'],['陪伴模式','在大厅点「陪伴模式」，再点「召唤留声兔」。轻点摸摸，拖动换位置，双击回大厅，长按打开设置或私藏唱片箱。小兔会自己看书、打盹和收集唱片。开启「自由散步」后，它偶尔会躲在屏幕边缘探头。把它拖到左边或右边松手也能看到。把小兔拖到输入框上沿中间，它会沿着边框散步、坐下晃脚。开启随机摘录时，它偶尔会甩出小唱片贴住一个词，轻点聊天就能揭开。贴纸不改原文。开启「减少动效」可暂停这些动作。黑胶图鉴收录 12 张聊天掉落的普通款和 4 张大厅拨盘掉落的隐藏款。随机摘录默认开启，可在陪伴设置中暂停。私藏唱片箱只保留本浏览器当前账户最新的 20 条摘录，不随备份导出。点「收起留声兔」即可停止陪伴。'],['留声档案','查看导出时间、文件名和清单。可在本机仓库把 ZIP 发送到私人网盘，确认上传后再清理。删除压缩包保留记录。小兔的唱片收在陪伴模式。']].map(([k,v],i)=>`<div class="albumhead"><span class="art art${[1,6,2,3,4][i]}"></span><div class="grow"><h3>${k}</h3><p>${v}</p></div></div>`).join('')}</div><div class="notice">离线示例不连接酒馆。存档未经加密，请妥善保管。</div><div class="credit">野草莓酸不酸出品　·　特邀苦力 六点三答应</div>`
  }
  if(live){
   screen='private24';newSelection25([]);waiting25=true;banner25='正在读取酒馆连接设置…';
@@ -6019,7 +6115,7 @@ ${alarmStyle59}
 #ticket .art{position:absolute;left:12px;bottom:10px;height:98px;animation:bounce .8s ease}#ticket strong{display:block;font-size:17px}#ticket small{color:#7d6a5e;letter-spacing:2px;font-size:10px}
 #enter{margin-top:10px;padding:6px 18px;background:#322318;color:#f5d7e8;border-radius:11px;font-size:13px}#later{position:absolute;top:2px;right:4px;width:32px;height:32px;font-size:19px}
 @media(prefers-reduced-motion:reduce){#ticket .art{animation:none}}
-</style><div id="stage"><button hidden id="friend" aria-label="留声兔，双击打开大厅"></button></div><div id="chatAlarm" class="alarm" role="status" aria-live="polite" aria-atomic="true" hidden></div><div id="echo" tabindex="-1" hidden></div><aside id="ticket" role="dialog" aria-label="唱片店开业邀请券" hidden><span class="art art6"></span><small>开业邀请券 · A63</small><strong>留声兔唱片店</strong><button id="enter">进入大厅</button><button id="later" aria-label="稍后再看">×</button></aside>`;
+</style><div id="stage"><button hidden id="friend" aria-label="留声兔，双击打开大厅"></button></div><div id="chatAlarm" class="alarm" role="status" aria-live="polite" aria-atomic="true" hidden></div><div id="echo" tabindex="-1" hidden></div><aside id="ticket" role="dialog" aria-label="唱片店开业邀请券" hidden><span class="art art6"></span><small>开业邀请券 · A64</small><strong>留声兔唱片店</strong><button id="enter">进入大厅</button><button id="later" aria-label="稍后再看">×</button></aside>`;
 document.body.append(shell);
 const host=q('#echo'),stage=q('#stage'),rabbit=q('#friend'),ticket=q('#ticket');
 const key31='echo.rabbit.31.';
