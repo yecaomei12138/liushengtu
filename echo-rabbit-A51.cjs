@@ -1511,7 +1511,7 @@ async function nodeTargets19(root,account,admin48=false){
    const tmp=path19.join(path19.dirname(dest),'.echo-'+rand19(16).toString('hex')+'.tmp');
    try{
     await pump19(b.stream(),fs19.createWriteStream(tmp,{flags:'wx',mode:0o600}));
-    if(create)await io19.link(tmp,dest);
+    if(create)await publish65(tmp,dest);
     else await io19.rename(tmp,dest);
     onStart()
    }finally{await io19.unlink(tmp).catch(()=>{})}
@@ -1750,7 +1750,7 @@ async function launch49(){
   }
   access={port,offline,ready:()=>ready};
   desk=await deskServer48(access);
-  marker=JSON.stringify({app:'echo49',archive:51,scopeVersion:63,port:desk.port,path:desk.prefix,st:port});
+  marker=JSON.stringify({app:'echo49',archive:51,scopeVersion:65,port:desk.port,path:desk.prefix,st:port});
   await atomic49(marker49,marker,0o600)
  }catch(e){
   console.warn('留声兔联动未开启 ·',e.message);
@@ -1920,7 +1920,7 @@ async function deskServer48(link=null){
     const [src]=await read19(await disk30(temp),(s,p)=>{current.phase=s;if(Number.isFinite(p))current.pct=Math.floor(p)},opt.pass);
     try{check(src.rows.length===info.count,'回读文件数不符。')}finally{src.raw24?.fill(0)}
     const st=await io19.stat(temp);
-    await io19.link(temp,path);await io19.unlink(temp);
+    await publish65(temp,path);
     try{await archive51({label,scope,keys:!!info.keys,counts:count51(rows),time:Date.now(),locked:true})}catch{current.notice='文件已保存，档案清单写入失败。'}
     current.size=amount(st.size);current.pct=100;current.phase='已保存并校验';current.state='done'
    }catch(e){current.state='error';current.phase=e.code==='EEXIST'?'文件已存在，换一个备注再试。':e.message}
@@ -2181,7 +2181,7 @@ async function exportDisk30(rows,meta,pass,path,progress=()=>{}){
    async finish(){await fd.sync();await fd.close();done=true;return disk30(tmp)}
   };
   const result=await packData(rows,meta,progress,pass,sink);
-  await io19.link(tmp,path);result.blob=await disk30(path);return result
+  await publish65(tmp,path);result.blob=await disk30(path);return result
  }finally{if(!done)await fd.close().catch(()=>{});await io19.unlink(tmp).catch(()=>{})}
 }
 async function nativeFiles30(root,shared){
@@ -2260,3 +2260,5 @@ async function backupCli30(){
 if(require.main===module&&process.argv[2]==='--worker-backup'&&process.send){
  process.once('message',async({config,pass})=>{process.disconnect();try{await runBackup30(config,pass)}catch(e){console.error('备份失败 · '+e.message);process.exitCode=1}})
 }
+
+async function publish65(src,dst){const file=await io19.open(dst,"wx",0o600);let own;const mine=async()=>{const s=await io19.lstat(dst,{bigint:true});return own&&s.isFile()&&s.ino===own.ino&&s.dev===own.dev&&s.nlink===1n&&s.size===0n&&s.ctimeNs===own.ctimeNs};try{try{own=await file.stat({bigint:true})}finally{await file.close()}check(await mine(),"目标文件已变化，已暂停保存。");await io19.rename(src,dst)}catch(e){if(await mine().catch(()=>false))await io19.unlink(dst).catch(()=>{});throw e}}
