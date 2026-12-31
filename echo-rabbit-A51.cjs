@@ -1750,7 +1750,7 @@ async function launch49(){
   }
   access={port,offline,ready:()=>ready};
   desk=await deskServer48(access);
-  marker=JSON.stringify({app:'echo49',archive:51,scopeVersion:94,port:desk.port,path:desk.prefix,st:port});
+  marker=JSON.stringify({app:'echo49',archive:51,scopeVersion:96,port:desk.port,path:desk.prefix,st:port});
   await atomic49(marker49,marker,0o600)
  }catch(e){
   console.warn('留声兔联动未开启 ·',e.message);
@@ -1796,6 +1796,19 @@ const path67=new WeakMap();
 async function source67(file){
  const blob=await disk30(file);path67.set(blob,file);return blob
 }
+function history95(p){
+ const m=/^site\/data\/([^/]+)\/backups\/settings_([^/]+)_\d{8}-\d{6}\.json$/.exec(p);
+ return !!m&&m[1]===m[2]
+}
+function rotate95(){return Object.assign(Error('历史设置备份正在更新，请稍后重试。'),{rotate95:true})}
+async function retry95(fn){
+ for(let i=0;;i++){
+  try{return await fn()}catch(e){
+   if(!e.rotate95||i>=3)throw e;
+   await new Promise(ok=>setTimeout(ok,120*(i+1)))
+  }
+ }
+}
 function hot67(name){
  return /^site\/data\//.test(name)&&(
   /\/(?:chats|group chats|groups|worlds|backups|_storage|user files|chat backups)\//i.test(name)||
@@ -1822,6 +1835,7 @@ async function freeze67(rows,output,current){
   };
   const buf=Buffer.allocUnsafe(512*1024);
   let offset=0;
+  hot.sort((a,b)=>Number(history95(b.path))-Number(history95(a.path)));
   for(const r of hot){
    const source=path67.get(r.blob);check(source,'缺少聊天来源，请重新扫描。');
    let valid=false;
@@ -1829,7 +1843,12 @@ async function freeze67(rows,output,current){
     if(attempt)await new Promise(ok=>setTimeout(ok,90*attempt));
     let file;
     try{file=await io19.open(source,fs19.constants.O_RDONLY|(fs19.constants.O_NOFOLLOW||0))}
-    catch(e){if(e.code==='ENOENT'&&attempt<6)continue;throw e}
+    catch(e){
+     if(e.code==='ENOENT'&&history95(r.path))throw rotate95();
+     if(e.code==='ENOENT'&&attempt<6)continue;
+     if(e.code==='ENOENT')throw Error('源文件已移走，未生成备份。请重新扫描。'+r.path);
+     throw e
+    }
     try{
      const a=await file.stat({bigint:true});
      check(a.isFile()&&a.nlink===1n,'来源路径已变化，请重新扫描。');
@@ -1842,7 +1861,7 @@ async function freeze67(rows,output,current){
       n+=bytesRead;
       current.pct=Math.min(9,Math.floor(10*(offset+n)/Math.max(1,total)))
      }
-     const b=await file.stat({bigint:true}),loc=await io19.lstat(source,{bigint:true}).catch(e=>{if(e.code!=='ENOENT')throw e});if(!loc)continue;
+     const b=await file.stat({bigint:true}),loc=await io19.lstat(source,{bigint:true}).catch(e=>{if(e.code!=='ENOENT')throw e});if(!loc){if(history95(r.path))throw rotate95();continue;}
      if(n===size&&a.size===b.size&&a.mtimeNs===b.mtimeNs&&a.ctimeNs===b.ctimeNs&&loc.ino===a.ino&&loc.dev===a.dev&&loc.isFile()){
       r.blob=new Slice30(size,read,offset);offset+=size;valid=true
      }
@@ -1862,11 +1881,16 @@ async function siteScan48(incKeys,config,shared){
    const p=prefix+e.name,abs=path19.join(dir,e.name);
    if(blocked48(p)||!incKeys&&/(^|\/)secrets(?:_migration_[^/]*)?\.json$/i.test(p)||e.isSymbolicLink()){skips.push(p);continue}
    if(e.isDirectory()){await walk(abs,p+'/');continue}
+   try{
    if(!e.isFile()||(await io19.lstat(abs)).nlink!==1){skips.push(p);continue}
    rows.push({path:safe19(p),category:'other',blob:await source67(abs)})
+   }catch(e){
+    if(history95(p)&&(e.code==='ENOENT'||!await io19.lstat(abs).catch(err=>{if(err.code!=='ENOENT')throw err})))throw rotate95();
+    throw e
+   }
   }
  }
- await walk(await folder48(['data']),'site/data/').catch(e=>{throw Error('data 读取不完整，已停止扫描。'+e.message)});
+ await walk(await folder48(['data']),'site/data/').catch(e=>{if(e.rotate95)throw e;throw Error('data 读取不完整，已停止扫描。'+e.message)});
  if(shared)await walk(shared,'site/third-party/').catch(e=>{throw Error('全局扩展目录读取不完整，已停止扫描。'+e.message)});
  if(config){
   const file=path19.resolve('config.yaml'),st=await io19.lstat(file);
@@ -1894,7 +1918,7 @@ async function plan48(account,admin,opt){
  if(site)check(shared,'未找到 public/scripts/extensions/third-party，无法生成全部数据包。可改用账号备份。');
  let rows=[],skips=[],keyCount=0;
  if(site){
-  ({rows,skips}=await siteScan48(keys,opt.config===true,shared));
+  ({rows,skips}=await retry95(()=>siteScan48(keys,opt.config===true,shared)));
   keyCount=rows.filter(r=>/\/secrets\.json$/i.test(r.path)).length
  }else{
   const user=await nativeFiles30(await folder48(['data',account]),false);
@@ -1929,7 +1953,7 @@ async function plan48(account,admin,opt){
   if(site&&accounts.some(a=>a!=='default-user'))notes.push('含其他账号，恢复时需要离线管理员模式。');
   if(parts.config.count)notes.push('已含 config.yaml，恢复时默认保留新设备配置。');
   const info={parts,exts,accounts,notes,count,bytes:size,size:amount(size),hasGlobal:rows.some(r=>/^(shared|site\/third-party)\//.test(r.path)),keys:keyCount,skips:skips.slice(0,30),site};
- const signature=require('node:crypto').createHash('sha256').update(JSON.stringify([info.site?[info.accounts,info.exts,info.keys,info.site,opt.config,info.skips]:info,rows.map(f=>[f.path,info.site&&hot67(f.path)?null:f.blob.size])])).digest('hex');
+ const signature=require('node:crypto').createHash('sha256').update(JSON.stringify([info.site?[info.accounts,info.exts,info.keys,info.site,opt.config,info.skips]:info,rows.filter(f=>!history95(f.path)).map(f=>[f.path,info.site&&hot67(f.path)?null:f.blob.size])])).digest('hex');
  return {rows,info:{...info,signature}}
 }
 async function deskServer48(link=null){
@@ -1993,14 +2017,20 @@ async function deskServer48(link=null){
   for(const d of paths94.slice(2)){
    try{await dir94(d);let n=0;for(const f of await io19.readdir(d))if(nameOK(f)){const s=await stat94(path19.join(d,f));if(s?.isFile())n+=s.size}sizes.push(n)}catch{sizes.push(null)}
   }
-  return {paths:paths94,sizes,free,skip:a.skip.length,base:rawBase,android:android83,resume:await resume94()}
+  return {paths:paths94,sizes,free,skip:a.skip.length,base:rawBase,android:android83,trail:paths94[0].startsWith(require('node:os').homedir()+'/')?path19.relative(require('node:os').homedir(),paths94[0]).split('/').join(' → '):paths94[0],resume:await resume94()}
  }
- async function reveal94(i){
+ async function reveal94(i,home=false){
   check(android83&&Number.isInteger(i)&&paths94[i],'请复制路径。');
   const p=paths94[i];await dir94(p);
   const uri=i===3?'content://com.android.externalstorage.documents/document/'+encodeURIComponent('primary:Download/留声兔'):'content://com.termux.documents/document/'+encodeURIComponent(p);
-  const msg=await new Promise(ok=>require('node:child_process').execFile('am',['start','-W','-a','android.intent.action.VIEW','-d',uri,'-t','vnd.android.document/directory'],{timeout:8000},(e,out,err)=>ok(e?'Error':out+err)));
-  check(!/error|exception|denial|unable/i.test(msg),'未能打开，请复制路径。');return {}
+  const target=home?'content://com.termux.documents/root/'+encodeURIComponent(require('node:os').homedir()):uri;
+  const type=home?'vnd.android.document/root':'vnd.android.document/directory';
+  const args=['start','-W','-a','android.intent.action.VIEW','-d',target,'-t',type];
+  for(const pkg of ['com.google.android.documentsui','com.android.documentsui','']){
+   const result=await new Promise(ok=>require('node:child_process').execFile('am',pkg?[...args,'-p',pkg]:args,{timeout:8000},(e,out,err)=>ok(e?'Error':out+err)));
+   if(!/error|exception|denial|unable|not found|failed|does not exist/i.test(result))return {}
+  }
+  throw Error('未能打开，请在系统「文件」侧栏选 Termux。')
  }
  async function carry94(o,s){
   const stop=()=>{if(pause94||closing)throw Error('已暂停')};
@@ -2110,7 +2140,7 @@ async function deskServer48(link=null){
  }
  async function start(opt){
   check(typeof opt.pass==='string'&&opt.pass.trim().length>=10&&opt.pass.length<=256,'请设置至少 10 位密码。');
-  const {rows,info}=await plan48(account,admin,opt);
+  let {rows,info}=await plan48(account,admin,opt);
   check(!admin||opt.site===true,'本机全部数据需要重新核对范围，请刷新页面。');
   check(opt.signature===info.signature,'数据范围已变化，请重新扫描后再保存。');
   check(!info.site||opt.consent===true,'请确认有权备份全部账户。');
@@ -2125,7 +2155,18 @@ async function deskServer48(link=null){
   (async()=>{
    let cleanup=async()=>{};
    try{
-    cleanup=await freeze67(rows,output,current);
+    cleanup=await retry95(async()=>{
+     if(current.refresh95){
+      current.phase='更新历史设置清单';current.pct=0;
+      const next=await plan48(account,admin,opt);
+      check(next.info.signature===opt.signature,'其他文件也发生了变化，请重新扫描。');
+      rows=next.rows;info=next.info;
+      current.notice='历史设置已更新，按最新清单打包。';
+      info.notes.push(current.notice);
+     }
+     try{return await freeze67(rows,output,current)}
+     catch(e){if(e.rotate95)current.refresh95=true;throw e}
+    });
     current.chatReady=true;current.pct=10;current.phase='核对数据';
     const size=await checkedZip91(temp,path,rows,{title:title||'全局备份',scope,character:info.site?'全部账户':account,cover:1,notes:info.notes},opt.pass,progress,async file=>{
      await cleanup();cleanup=async()=>{};
@@ -2273,7 +2314,7 @@ function count51(list){
    if(closing||'http://'+req.headers.host!==origin||!req.url.startsWith(prefix))return json({},404);
    const cmd=req.url.slice(prefix.length);
    if(req.method==='GET'){
-    if(cmd==='manual'&&link&&req.headers['sec-fetch-dest']==='iframe'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return res.end("<!doctype html><html lang=\"zh-CN\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>留声兔 · 手动备份</title>\n<style>\n[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;color:#392f40;font:13px/1.55 \"Echo Round\",\"Noto Sans CJK SC\",sans-serif}body.demo{background:linear-gradient(145deg,#dcefed,#ece7f7 48%,#f8dfe7);min-height:100dvh;padding:6vh 10px}main{max-width:430px;margin:auto;padding:4px 6px 14px}.demo main{background:#fffafdde;padding:16px;border-radius:26px;box-shadow:0 15px 50px #51405720,inset 0 0 0 2px white}.demo main:before{content:\"手动备份　·　交互预览\";display:block;text-align:center;font-weight:bold;margin:0 0 15px}\nbutton{cursor:pointer;font:inherit;color:inherit;background:none;border:0;padding:6px 0;min-height:34px;touch-action:manipulation}button:disabled{opacity:.55}nav{display:flex;gap:5px;padding:3px;border-radius:20px;background:#97859f19;margin-bottom:15px}nav button{flex:1;border-radius:17px;font-weight:600}nav .on{background:white;box-shadow:0 2px 8px #57305016;color:#814c69}\nsection{display:flex;align-items:center;gap:10px;padding:9px 3px}section+section{border-top:1px dashed #94829336}section div{flex:1;min-width:0}small,p{display:block;font-size:12px;color:#716679;margin:2px 0;overflow-wrap:anywhere}section button{font-size:12px;color:#71536e;padding:4px}section button:last-child{color:#326666}\ni{flex:none;display:block;width:34px;height:34px;background:radial-gradient(circle,#fff 0 5%,var(--c,#f6b1c4) 6% 31%,transparent 32%),repeating-radial-gradient(circle,#352f40 0 2px,#564e62 2px 3px);border-radius:50%;box-shadow:1px 3px 4px #49244222;position:relative}i:before{content:\"\";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 35deg,transparent,#fff5 7%,transparent 14% 50%,#fff4 57%,transparent 64%)}\nh4{font-size:11px;letter-spacing:2px;color:#85758a;margin:14px 3px 2px}footer{padding:10px 3px 0;color:#74536f;font-size:12px;overflow-wrap:anywhere}.hero{position:relative;background:linear-gradient(110deg,#d8eeec,#e3e3fa 65%,#f7dae9);padding:14px 16px;border-radius:18px;overflow:hidden;isolation:isolate;margin:0 0 10px}.hero i{position:absolute;right:-14px;top:9px;width:100px;height:100px;--c:#a6e2d9;z-index:-1}.hero strong{font:600 26px/1.5 Georgia;display:block}.spin{animation:turn 4s linear infinite}@keyframes turn{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.spin{animation:none}}\n.primary{background:#493d56;color:white;display:block;border-radius:18px;width:100%;margin:12px 0 3px;min-height:39px}.alt{display:block;margin:auto;color:#714d6b}label{display:flex;align-items:center;gap:7px;padding:7px 0}input{accent-color:#815278;width:16px;height:16px}aside{border-left:3px solid #de9cb2;padding:2px 10px;margin:9px 0;color:#814460;font-size:12px}progress{width:100%;height:9px;accent-color:#926589}textarea{width:100%;border:none;border-radius:10px;padding:8px;color:inherit;background:#f6f1f7}summary{cursor:pointer;font-size:12px;padding:6px 0}details{overflow-wrap:anywhere}b{font-weight:600}\n</style><main><nav><button id=\"files\">找到我的文件</button><button id=\"move\">原样搬运</button></nav><article></article><footer role=\"status\"></footer></main>\n<script>\nconst demo=false,session='__SESSION__',q=x=>document.querySelector(x),box=q('article'),note=q('footer'),base='/storage/emulated/0/Download/留声兔',home='/data/data/com.termux/files/home/SillyTavern/';\nlet data,keys=false,watch,sim,seq=0;\nif(demo)document.body.className='demo';\nconst size=n=>{if(n==null)return '未授权';let i=0;while(n>=1000&&i<4){n/=1000;i++}return +n.toFixed(2)+' '+['B','KB','MB','GB','TB'][i]};\nconst esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');\nasync function api(cmd,o={}){\n if(demo){\n  if(cmd==='info')return {paths:[home+'data',home+'public/scripts/extensions/third-party',home+'echo-backups',base],sizes:[12680000000,368000000,0,5230000000],free:38500000000,base,android:true,skip:1,resume:sim?.paused?{keys}:null};\n  if(cmd==='open')throw Error('预览模式 · 手机上尝试打开目录');\n  if(cmd==='start')sim={running:true,phase:'模拟搬运',total:13048000000,count:1200,done:o.resume?sim.done:0};\n  if(cmd==='pause')sim.paused=true;\n  if(sim?.running){sim.done+=60;sim.bytes=sim.total*sim.done/1200;sim.complete=sim.done>=1200;sim.running=!sim.complete&&!sim.paused;sim.path=base+'/示例备份'}return sim||{}\n }\n const r=await fetch('./raw-'+cmd,{method:'POST',headers:{'x-echo-session':session},body:JSON.stringify(o)});const a=await r.json();if(!r.ok)throw Error(a.error||'请检查本机联动');return a\n}\nfunction bind(){document.querySelectorAll('[data-i]').forEach(b=>b.onclick=async()=>{\n const i=+b.dataset.i,p=data.paths[i];note.textContent='';\n if(b.hasAttribute('data-open')){try{await api('open',{index:i});note.textContent='若未跳转，请复制路径。'}catch(e){note.textContent=e.message}return}\n note.innerHTML='<textarea readonly></textarea>';const t=q('textarea');t.value=p;t.focus();t.select();\n try{if(document.execCommand('copy')||await navigator.clipboard.writeText(p)===undefined){note.textContent='已复制 · '+p;return}}catch{}\n note.prepend('长按复制路径')\n})}\nconst row=i=>'<section><i style=\"--c:'+['#f8bacc','#9de2d8','#ccb6f2','#9bd4eb'][i]+'\"></i><div><b>'+['酒馆数据','全局扩展','酒馆内 ZIP','下载区 ZIP'][i]+'</b><small>'+size(data.sizes[i])+'</small></div>'+(data.android?'<button data-open data-i=\"'+i+'\">打开</button>':'')+'<button data-i=\"'+i+'\">复制路径</button></section>';\nfunction view(m){\n ++seq;note.textContent='';q('#move').className=m?'on':'';q('#files').className=m?'':'on';\n if(!m){box.innerHTML='<h4>酒馆原件</h4>'+row(0)+row(1)+'<h4>本机压缩包</h4>'+row(3).repeat(data.android?1:0)+row(2)+'<p>浏览器导出的文件，请查下载记录。</p><details><summary>找不到目录？</summary><p>系统「文件」侧栏选 Termux，进入酒馆目录。下载区在 Download / 留声兔。</p>'+data.paths.map(p=>'<p>'+esc(p)+'</p>').join('')+'</details>';bind();return}\n const n=data.sizes[0]+data.sizes[1],a=data.resume;\n box.innerHTML='<div class=\"hero\">酒馆数据 ＋ 全局扩展<strong>'+size(n)+'</strong><small>可用空间　'+size(data.free)+'</small><i></i></div><section><div><b>存到 '+(data.android?'下载 / 留声兔':'酒馆 / echo-backups')+'</b><small>仅复制，保留原件。需手动还原。</small></div></section><label><input type=\"checkbox\" '+(keys?'checked':'')+'>包含账号密钥</label><details><summary>备份范围 · 跳过 '+data.skip+' 项</summary><p>所有账号的 data 和全局扩展。不含 config.yaml、软链接、密钥证书及部分敏感或临时文件。其他配置仍可能含密钥。</p></details><aside>明文副本含私人聊天，请勿分享。</aside>';\n q('input').onchange=e=>{keys=e.target.checked;load(true)};\n if(data.free===null){box.insertAdjacentHTML('beforeend','<p>请在 Termux 运行 termux-setup-storage 并授权。</p><button class=\"primary\" id=\"again\">重新检查</button>');q('#again').onclick=()=>load(true);return}\n if(a){box.insertAdjacentHTML('beforeend','<button class=\"primary\" id=\"resume\">继续上次搬运 · '+(a.keys?'含':'不含')+'账号密钥</button>');q('#resume').onclick=()=>confirm94(true,a.keys)}\n box.insertAdjacentHTML('beforeend','<button id=\"new\" class=\"'+(a?'alt':'primary')+'\">'+(a?'另建一份':'下一步')+'</button>');if(n+16777216>data.free){q('#new').disabled=true;q('#new').textContent='新建空间不足，请先清理'}else q('#new').onclick=()=>confirm94(false,keys)\n}\nfunction confirm94(resume,k){\n box.innerHTML='<div class=\"hero\">原样搬运<strong>'+(resume?'继续搬运':'新建副本')+'</strong><i></i></div><b>请先保存聊天</b><p>搬运时酒馆暂停服务，结束后自动重启。请保持 Termux 运行。</p><aside>所有账号 · '+(k?'含账号密钥':'排除账号密钥文件')+' · 未加密</aside><p>'+esc(data.base)+'</p>'+(data.resume&&!resume?'<p>新建后，旧进度无法续传，旧文件仍保留。</p>':'')+'<label><input type=\"checkbox\">我有权备份全部账号，已了解明文风险</label><button class=\"primary\" disabled>确认搬运</button><button class=\"alt\">返回</button>';\n q('input').onchange=e=>q('.primary').disabled=!e.target.checked;q('.alt').onclick=()=>view(true);\n q('.primary').onclick=async()=>{q('.primary').disabled=true;q('nav').hidden=true;box.innerHTML='<p>正在准备…</p>';try{progress(await api('start',{resume,keys:k,accept:true}))}catch(e){fail(e)}}\n}\nfunction fail(e){q('nav').hidden=true;box.innerHTML='<p>'+esc(e.message)+'</p><button class=\"primary\">重新连接</button>';q('.primary').onclick=()=>load(true,true)}\nfunction progress(s){\n clearTimeout(watch);q('nav').hidden=true;note.textContent='';\n if(!s.running){\n box.innerHTML='<div class=\"hero\">原样搬运<strong>'+(s.complete?'已核对副本':s.paused?(s.path?'已暂停':'尚未复制'):'请检查')+'</strong><i></i></div><b>已核对 '+s.done+' 个文件 · 跳过 '+(s.skip||0)+' 项</b><p>'+esc(s.path||'')+'</p>'+(s.error&&(!s.paused||s.error!=='已暂停')?'<aside>'+esc(s.error)+'</aside>':'')+'<button class=\"primary\">'+(s.complete?'查看文件位置':'返回搬运')+'</button>';q('.primary').onclick=()=>load(!s.complete);return}\n const pct=Math.min(99,Math.floor(100*s.bytes/(s.total||1)));\n if(!q('progress')){box.innerHTML='<div class=\"hero\"><b></b><strong></strong><i class=\"spin\"></i></div><progress max=\"100\"></progress><p></p><button class=\"alt\">暂停搬运</button>';q('.alt').onclick=async()=>{q('.alt').disabled=true;try{await api('pause')}catch(e){note.textContent=e.message}}}\n q('.hero b').textContent=s.phase;q('strong').textContent=pct+'%';q('progress').value=pct;q('article p').textContent=size(s.bytes)+' / '+size(s.total)+'　·　已核对 '+s.done+' 份';\n watch=setTimeout(async()=>{try{progress(await api('state'))}catch(e){fail(e)}},demo?240:850)\n}\nasync function load(m,init=false){\n const id=++seq;q('nav').hidden=true;note.textContent='';box.innerHTML='<div class=\"hero\">留声兔<strong>核对目录中…</strong><i class=\"spin\"></i></div>';\n try{if(init){let s=await api('state');if(s.running)return progress(s)}\n data=await api('info',{keys});if(id!==seq)return;q('nav').hidden=false;view(m)\n }catch(e){fail(e)}\n}\nq('#move').onclick=()=>view(true);q('#files').onclick=()=>view(false);load(false,true)\n</script></html>\n".replace('__SESSION__',session))}
+    if(cmd==='manual'&&link&&req.headers['sec-fetch-dest']==='iframe'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return res.end("<!doctype html><html lang=\"zh-CN\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>留声兔 · 手动备份</title>\n<style>\n[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;color:#392f40;font:13px/1.55 \"Echo Round\",\"Noto Sans CJK SC\",sans-serif}body.demo{background:linear-gradient(145deg,#dcefed,#ece7f7 48%,#f8dfe7);min-height:100dvh;padding:6vh 10px}main{max-width:430px;margin:auto;padding:4px 6px 14px}.demo main{background:#fffafdde;padding:16px;border-radius:26px;box-shadow:0 15px 50px #51405720,inset 0 0 0 2px white}.demo main:before{content:\"手动备份　·　交互预览\";display:block;text-align:center;font-weight:bold;margin:0 0 15px}\nbutton{cursor:pointer;font:inherit;color:inherit;background:none;border:0;padding:6px 0;min-height:34px;touch-action:manipulation}button:disabled{opacity:.55}nav{display:flex;gap:5px;padding:3px;border-radius:20px;background:#97859f19;margin-bottom:15px}nav button{flex:1;border-radius:17px;font-weight:600}nav .on{background:white;box-shadow:0 2px 8px #57305016;color:#814c69}\nsection{display:flex;align-items:center;gap:10px;padding:9px 3px}section+section{border-top:1px dashed #94829336}section div{flex:1;min-width:0}small,p{display:block;font-size:12px;color:#716679;margin:2px 0;overflow-wrap:anywhere}section button{font-size:12px;color:#71536e;padding:4px}section button:last-child{color:#326666}\ni{flex:none;display:block;width:34px;height:34px;background:radial-gradient(circle,#fff 0 5%,var(--c,#f6b1c4) 6% 31%,transparent 32%),repeating-radial-gradient(circle,#352f40 0 2px,#564e62 2px 3px);border-radius:50%;box-shadow:1px 3px 4px #49244222;position:relative}i:before{content:\"\";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 35deg,transparent,#fff5 7%,transparent 14% 50%,#fff4 57%,transparent 64%)}\nh4{font-size:11px;letter-spacing:2px;color:#85758a;margin:14px 3px 2px}footer{padding:10px 3px 0;color:#74536f;font-size:12px;overflow-wrap:anywhere}.hero{position:relative;background:linear-gradient(110deg,#d8eeec,#e3e3fa 65%,#f7dae9);padding:14px 16px;border-radius:18px;overflow:hidden;isolation:isolate;margin:0 0 10px}.hero i{position:absolute;right:-14px;top:9px;width:100px;height:100px;--c:#a6e2d9;z-index:-1}.hero strong{font:600 26px/1.5 Georgia;display:block}.spin{animation:turn 4s linear infinite}@keyframes turn{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.spin{animation:none}}\n.primary{background:#493d56;color:white;display:block;border-radius:18px;width:100%;margin:12px 0 3px;min-height:39px}.alt{display:block;margin:auto;color:#714d6b}label{display:flex;align-items:center;gap:7px;padding:7px 0}input{accent-color:#815278;width:16px;height:16px}aside{border-left:3px solid #de9cb2;padding:2px 10px;margin:9px 0;color:#814460;font-size:12px}progress{width:100%;height:9px;accent-color:#926589}textarea{width:100%;border:none;border-radius:10px;padding:8px;color:inherit;background:#f6f1f7}summary{cursor:pointer;font-size:12px;padding:6px 0}details{overflow-wrap:anywhere}b{font-weight:600}\n</style><main><nav><button id=\"files\">找到我的文件</button><button id=\"move\">原样搬运</button></nav><article></article><footer role=\"status\"></footer></main>\n<script>\nconst demo=false,session='__SESSION__',q=x=>document.querySelector(x),box=q('article'),note=q('footer'),base='/storage/emulated/0/Download/留声兔',home='/data/data/com.termux/files/home/SillyTavern/';\nlet data,keys=false,watch,sim,seq=0;\nif(demo)document.body.className='demo';\nconst size=n=>{if(n==null)return '未授权';let i=0;while(n>=1000&&i<4){n/=1000;i++}return +n.toFixed(2)+' '+['B','KB','MB','GB','TB'][i]};\nconst esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');\nasync function api(cmd,o={}){\n if(demo){\n  if(cmd==='info')return {paths:[home+'data',home+'public/scripts/extensions/third-party',home+'echo-backups',base],sizes:[12680000000,368000000,0,5230000000],free:38500000000,base,android:true,skip:1,resume:sim?.paused?{keys}:null};\n  if(cmd==='open')throw Error('预览模式 · 手机上尝试打开目录');\n  if(cmd==='start')sim={running:true,phase:'模拟搬运',total:13048000000,count:1200,done:o.resume?sim.done:0};\n  if(cmd==='pause')sim.paused=true;\n  if(sim?.running){sim.done+=60;sim.bytes=sim.total*sim.done/1200;sim.complete=sim.done>=1200;sim.running=!sim.complete&&!sim.paused;sim.path=base+'/示例备份'}return sim||{}\n }\n const r=await fetch('./raw-'+cmd,{method:'POST',headers:{'x-echo-session':session},body:JSON.stringify(o)});const a=await r.json();if(!r.ok)throw Error(a.error||'请检查本机联动');return a\n}\nfunction bind(){document.querySelectorAll('[data-i]').forEach(b=>b.onclick=async()=>{\n const i=+b.dataset.i,p=data.paths[i];note.textContent='';\n if(b.hasAttribute('data-open')){try{await api('open',{index:i});note.textContent=i===3?'下载 → 留声兔':'未定位？请试下方的「打开 Termux 主目录」。'}catch(e){note.textContent=e.message}return}\n note.innerHTML='<textarea readonly></textarea>';const t=q('textarea');t.value=p;t.focus();t.select();\n try{if(document.execCommand('copy')||await navigator.clipboard.writeText(p)===undefined){note.textContent='已复制 · '+p;return}}catch{}\n note.prepend('长按复制路径')\n})}\nconst row=i=>'<section><i style=\"--c:'+['#f8bacc','#9de2d8','#ccb6f2','#9bd4eb'][i]+'\"></i><div><b>'+['酒馆数据','全局扩展','酒馆内 ZIP','下载区 ZIP'][i]+'</b><small>'+size(data.sizes[i])+'</small></div>'+(data.android?'<button data-open data-i=\"'+i+'\">打开</button>':'')+'<button data-i=\"'+i+'\">复制路径</button></section>';\nfunction view(m){\n ++seq;note.textContent='';q('#move').className=m?'on':'';q('#files').className=m?'':'on';\n if(!m){box.innerHTML='<h4>酒馆原件</h4>'+row(0)+row(1)+'<h4>本机压缩包</h4>'+row(3).repeat(data.android?1:0)+row(2)+'<p>浏览器导出的文件，请查下载记录。</p>'+(data.android?'<button id=\"root96\" class=\"alt\">打开 Termux 主目录　›</button><small style=\"text-align:center\">'+esc(data.trail||'SillyTavern → data')+'</small>':'')+'<details><summary>找不到目录？</summary><p>系统「文件」侧栏选 Termux，进入酒馆目录。下载区在 Download / 留声兔。</p>'+data.paths.map(p=>'<p>'+esc(p)+'</p>').join('')+'</details>';bind();if(q('#root96'))q('#root96').onclick=async()=>{note.textContent='';try{await api('open',{index:0,home:true});note.textContent='在文件中依次打开 '+data.trail}catch(e){note.textContent='请在系统「文件」侧栏选 Termux。'}};return}\n const n=data.sizes[0]+data.sizes[1],a=data.resume;\n box.innerHTML='<div class=\"hero\">酒馆数据 ＋ 全局扩展<strong>'+size(n)+'</strong><small>可用空间　'+size(data.free)+'</small><i></i></div><section><div><b>存到 '+(data.android?'下载 / 留声兔':'酒馆 / echo-backups')+'</b><small>仅复制，保留原件。需手动还原。</small></div></section><label><input type=\"checkbox\" '+(keys?'checked':'')+'>包含账号密钥</label><details><summary>备份范围 · 跳过 '+data.skip+' 项</summary><p>所有账号的 data 和全局扩展。不含 config.yaml、软链接、密钥证书及部分敏感或临时文件。其他配置仍可能含密钥。</p></details><aside>明文副本含私人聊天，请勿分享。</aside>';\n q('input').onchange=e=>{keys=e.target.checked;load(true)};\n if(data.free===null){box.insertAdjacentHTML('beforeend','<p>请在 Termux 运行 termux-setup-storage 并授权。</p><button class=\"primary\" id=\"again\">重新检查</button>');q('#again').onclick=()=>load(true);return}\n if(a){box.insertAdjacentHTML('beforeend','<button class=\"primary\" id=\"resume\">继续上次搬运 · '+(a.keys?'含':'不含')+'账号密钥</button>');q('#resume').onclick=()=>confirm94(true,a.keys)}\n box.insertAdjacentHTML('beforeend','<button id=\"new\" class=\"'+(a?'alt':'primary')+'\">'+(a?'另建一份':'下一步')+'</button>');if(n+16777216>data.free){q('#new').disabled=true;q('#new').textContent='新建空间不足，请先清理'}else q('#new').onclick=()=>confirm94(false,keys)\n}\nfunction confirm94(resume,k){\n box.innerHTML='<div class=\"hero\">原样搬运<strong>'+(resume?'继续搬运':'新建副本')+'</strong><i></i></div><b>请先保存聊天</b><p>搬运时酒馆暂停服务，结束后自动重启。请保持 Termux 运行。</p><aside>所有账号 · '+(k?'含账号密钥':'排除账号密钥文件')+' · 未加密</aside><p>'+esc(data.base)+'</p>'+(data.resume&&!resume?'<p>新建后，旧进度无法续传，旧文件仍保留。</p>':'')+'<label><input type=\"checkbox\">我有权备份全部账号，已了解明文风险</label><button class=\"primary\" disabled>确认搬运</button><button class=\"alt\">返回</button>';\n q('input').onchange=e=>q('.primary').disabled=!e.target.checked;q('.alt').onclick=()=>view(true);\n q('.primary').onclick=async()=>{q('.primary').disabled=true;q('nav').hidden=true;box.innerHTML='<p>正在准备…</p>';try{progress(await api('start',{resume,keys:k,accept:true}))}catch(e){fail(e)}}\n}\nfunction fail(e){q('nav').hidden=true;box.innerHTML='<p>'+esc(e.message)+'</p><button class=\"primary\">重新连接</button>';q('.primary').onclick=()=>load(true,true)}\nfunction progress(s){\n clearTimeout(watch);q('nav').hidden=true;note.textContent='';\n if(!s.running){\n box.innerHTML='<div class=\"hero\">原样搬运<strong>'+(s.complete?'已核对副本':s.paused?(s.path?'已暂停':'尚未复制'):'请检查')+'</strong><i></i></div><b>已核对 '+s.done+' 个文件 · 跳过 '+(s.skip||0)+' 项</b><p>'+esc(s.path||'')+'</p>'+(s.error&&(!s.paused||s.error!=='已暂停')?'<aside>'+esc(s.error)+'</aside>':'')+'<button class=\"primary\">'+(s.complete?'查看文件位置':'返回搬运')+'</button>';q('.primary').onclick=()=>load(!s.complete);return}\n const pct=Math.min(99,Math.floor(100*s.bytes/(s.total||1)));\n if(!q('progress')){box.innerHTML='<div class=\"hero\"><b></b><strong></strong><i class=\"spin\"></i></div><progress max=\"100\"></progress><p></p><button class=\"alt\">暂停搬运</button>';q('.alt').onclick=async()=>{q('.alt').disabled=true;try{await api('pause')}catch(e){note.textContent=e.message}}}\n q('.hero b').textContent=s.phase;q('strong').textContent=pct+'%';q('progress').value=pct;q('article p').textContent=size(s.bytes)+' / '+size(s.total)+'　·　已核对 '+s.done+' 份';\n watch=setTimeout(async()=>{try{progress(await api('state'))}catch(e){fail(e)}},demo?240:850)\n}\nasync function load(m,init=false){\n const id=++seq;q('nav').hidden=true;note.textContent='';box.innerHTML='<div class=\"hero\">留声兔<strong>核对目录中…</strong><i class=\"spin\"></i></div>';\n try{if(init){let s=await api('state');if(s.running)return progress(s)}\n data=await api('info',{keys});if(id!==seq)return;q('nav').hidden=false;view(m)\n }catch(e){fail(e)}\n}\nq('#move').onclick=()=>view(true);q('#files').onclick=()=>view(false);load(false,true)\n</script></html>\n".replace('__SESSION__',session))}
     if(!cmd){if(link&&req.headers['sec-fetch-dest']!=='iframe')return json({},403);res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return res.end(page48.replace('__SESSION__',session))}
     const entry=cmd.startsWith('file/')?resolve83(cmd.slice(5)):null;
     if(entry){
@@ -2309,7 +2350,7 @@ function count51(list){
    if(cmd.startsWith('raw-')){
     check(link&&admin,'请在本机联动中使用。');
     if(cmd==='raw-info')return json(await info94(o.keys===true));
-    if(cmd==='raw-open')return json(await reveal94(o.index));
+    if(cmd==='raw-open')return json(await reveal94(o.index,o.home===true));
     if(cmd==='raw-start'){
      check(o.accept===true,'请先确认明文备份。');
      const s=status94={running:true,phase:'正在暂停酒馆',done:0,count:0,total:0,bytes:0};
