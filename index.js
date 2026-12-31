@@ -1874,10 +1874,21 @@ function mount(host,css,ctx,bunny,close,pet){
  const root=host.attachShadow({mode:'open'}),$=s=>root.querySelector(s),each=(s,fn)=>root.querySelectorAll(s).forEach(fn);
  css+=".shop .folio .discButton{width:59.4%;left:39.35%;top:20.75%;background:#191421;box-shadow:1px 6px 9px #311c2e45;overflow:visible;isolation:isolate;border:0;padding:0}\n.discButton .wax47,.discButton .glaze47,.discButton .orbit47{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}\n.discButton .wax47{border-radius:50%;overflow:hidden;background:radial-gradient(circle at center,#17101b 31%,#292231 43%,#18131c 46%,#181620 61%,#2e2130 63%,#221c23 68%,#0f0d14 70%)}\n.discButton .glaze47{background:conic-gradient(from 7deg,#24172300,#f6cfdf21 13deg,#e8d1fa55 22deg,#ffcfdf23 31deg,#ae8deb33 36deg,#1b111d00 48deg 79deg,#ffdcad2a 99deg,#fff2de13 112deg,transparent 128deg 171deg,#b996e939 193deg,#ffcedb60 202deg,#fcd8ff17 215deg,transparent 226deg 275deg,#ffcfdd39 294deg,#eeccff1c 309deg,transparent 329deg);will-change:transform}\n.discButton .orbit47{overflow:visible;max-width:none;max-height:none}\n.discButton .runner47,.discButton .guest47{transform-origin:0 0}\n:host([quiet]) .folio .discButton{animation:none}\n@media(prefers-reduced-motion:reduce){.folio .discButton{animation:none!important}}\n";
  css+='.shop .help48,.shop .ext48{margin:7px 3px;font-size:12px;text-align:left;line-height:1.65;color:#66405b;overflow-wrap:anywhere}.shop .help48 summary,.shop .ext48 summary{cursor:pointer;padding:7px 0;font-size:12px;font-weight:600;color:#69406c}.shop .help48 code{font-size:12px;user-select:all}.shop .ext48 p{color:#913b53;font-weight:600;margin:4px 0}.shop .name48{margin:9px 3px 6px;color:#795369;font-size:11px;overflow-wrap:anywhere;line-height:1.6}';
+ css+='.shop section:has(>#desk49.pack81){display:flex!important;flex-direction:column;overflow:hidden!important;max-height:calc(100dvh - 100px);min-height:0}.shop section:has(>#desk49.pack81)>:not(iframe){flex:none}.shop #desk49.pack81{flex:0 1 auto;min-height:0}';
  css+='.shop .guide49{color:#654461;font-size:12px;text-align:center;margin:7px 0}.shop #desk49{background:transparent}.shop #old49{display:block;margin:6px auto;font-size:11px}';
  css+='main.dock67.folded30{inset:max(64px,17dvh) 3px auto auto!important;width:max-content!important;height:auto!important;padding:4px!important;pointer-events:none!important}main.dock67.folded30 #mini30{height:34px;padding:2px 9px 2px 2px;gap:5px;border-radius:20px;pointer-events:auto;touch-action:manipulation;box-shadow:0 2px 8px #33193335}main.dock67.folded30 #mini30 span{width:26px}main.dock67.folded30 #mini30 b{font-size:11px;font-variant-numeric:tabular-nums}main.dock67.folded30 .shop{display:none!important}#desk49{overscroll-behavior:contain;overflow-anchor:none}.shop section{overflow-anchor:none}';
  css+=' .shop.press .topline.album74,.shop.press .topline.album74 ~ #desk49 + div{display:none!important} .shop.scene-library.press .topline h2:before,.shop.scene-library.press .topline h2:after,.shop.press .topline h2.heading71:before,.shop.press .topline h2.heading71:after{display:none!important}.shop.press .topline h2.heading71{font-size:13px;font-weight:500;letter-spacing:.12em;color:#795f70;text-shadow:none}';
- const live=!!ctx;
+ css+=`
+.shop .albumInsert .dock82,.shop .mixFoot,.shop .dock16{position:sticky;bottom:0;z-index:3;background:linear-gradient(transparent,#fff9fb 10px,#fff9fb);padding:12px 3px 6px}
+.shop .dock82:after{content:"";position:absolute;left:0;right:0;top:100%;height:22px;pointer-events:none;background:#fff9fb}.shop .dock82 .tearOff{margin:0 4px}
+.shop .dock82 .privateLine{margin:5px 0 0;font-size:11px;line-height:1.4}
+.shop section:has(.dock82,.mixFoot,.dock16){scroll-padding:54px 0 100px}
+.shop section:has(>#desk49){display:flex!important;flex-direction:column;min-height:0;overflow:hidden!important;max-height:calc(100dvh - 90px)}
+.shop section:has(>#desk49)>:not(iframe){flex:none}
+.shop section>#desk49{flex:0 1 auto;min-height:0}
+.shop .topline{z-index:6}
+`;
+const live=!!ctx;
  root.innerHTML=`<style>*{scrollbar-width:none!important;-ms-overflow-style:none!important}*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}${css}${alarmStyle59}</style><main><div class="shop" role="dialog" aria-modal="true" aria-label="留声兔"><nav></nav><div class="alarm" role="status" id="bell" hidden></div><div id="err" role="alert"></div><section></section></div></main><input id="userFolder" type="file" webkitdirectory multiple hidden><input id="moreFolder" type="file" webkitdirectory multiple hidden><input id="open" type="file" accept=".zip,application/zip" hidden>`;
  const panel=$('section'),tray=new Map(),recent=[];
  const cards=live?Array.from(ctx.characters||[]).filter(c=>c?.avatar):demoCast.map((_,i)=>demoSource(bunny,i));
@@ -1998,7 +2009,7 @@ function connect66(e){
   return
  }
  if(e.data?.type==='echo66:size'&&Number.isFinite(e.data.height)){
-  frame.style.height=(e.data.setup75?'min(76dvh,calc(100dvh - 144px),':'min(62dvh,515px,')+Math.min(e.data.setup75?550:515,Math.max(235,Math.ceil(e.data.height)+3))+'px)';
+  frame.classList.toggle('pack81',!!e.data.setup75);panel.scrollTop=0;frame.style.height=(e.data.setup75?'min(76dvh,calc(100dvh - 144px),':'min(62dvh,515px,')+Math.min(e.data.setup75?550:515,Math.max(235,Math.ceil(e.data.height)+3))+'px)';
   return
  }
  if(e.data==='echo68:detail'||e.data==='echo68:list'){
@@ -2031,7 +2042,7 @@ async function detect49(){
  try{
   const r=await fetch('/echo-rabbit49.json',{cache:'no-store',signal:AbortSignal.timeout(2500),redirect:'error'});
   if(!r.ok)return '';
-  const m=await r.json();whole63=Number.isInteger(m.scopeVersion)&&m.scopeVersion>=80;hasArchive51=m.archive===51&&whole63;
+  const m=await r.json();whole63=Number.isInteger(m.scopeVersion)&&m.scopeVersion>=82;hasArchive51=m.archive===51&&whole63;
   if(m.app==='echo49'&&m.st===Number(location.port||80)&&Number.isInteger(m.port)&&m.port>0&&m.port<=65535&&/^\/[a-f0-9]{40}\/$/.test(m.path))
    return 'http://127.0.0.1:'+m.port+m.path
  }catch{}
@@ -2046,7 +2057,7 @@ const demo64=false;
 let round64=0,waiting64=false;
 function copyLine64(){
  const port=demo64?0:Number(location.port||80);
- return "node -e '"+"const f=require(\"fs\"),p=require(\"path\"),h=require(\"os\").homedir(),run=require(\"child_process\").spawnSync,stop=m=>{console.error(\"留声兔 · \"+m);process.exit(1)},has=f.existsSync,dirs=d=>has(d)?f.readdirSync(d,{withFileTypes:true}).filter(v=>v.isDirectory()&&!v.name.startsWith(\".\")).map(v=>p.join(d,v.name)):[],isST=d=>[\"server.js\",\"start.sh\",\"config.yaml\",\"data/default-user/settings.json\"].every(n=>has(p.join(d,n)));process.on(\"uncaughtException\",e=>stop(e.code===\"MODULE_NOT_FOUND\"?\"缺少酒馆依赖，请先按原方式启动一次酒馆\":\"无法核对本机文件，请检查安装目录、读取权限与配置\"));if(+process.versions.node.split(\".\")[0]<22)stop(\"需要 Node 22 或更高版本\");let cwd=process.cwd();while(cwd!==p.dirname(cwd)&&!has(p.join(cwd,\"server.js\")))cwd=p.dirname(cwd);const roots=has(p.join(cwd,\"server.js\"))?[cwd].filter(isST):dirs(h).filter(isST);if(roots.length!==1)stop(roots.length?\"找到多份酒馆，请进入要使用的酒馆目录再粘贴\":\"请进入已启动过的标准酒馆目录再粘贴\");process.chdir(roots[0]);const match=n=>f.lstatSync(n,{throwIfNoEntry:false})?.isFile()&&require(\"crypto\").createHash(\"sha256\").update(f.readFileSync(n,\"utf8\").replace(/\\r\\n/g,\"\\n\")).digest(\"hex\")===\"fbadf88974871496ca349cc002336c29b927b866b315869229d8ab820c68224e\";const helper=[\"data/default-user/extensions\",\"public/scripts/extensions/third-party\"].flatMap(dirs).map(d=>p.join(d,\"echo-rabbit-A51.cjs\")).find(match);if(!helper)stop(\"找不到匹配的留声兔 A80，请核对扩展文件\");const cfg=require(\"module\").createRequire(p.resolve(\"package.json\"))(\"yaml\").parse(f.readFileSync(\"config.yaml\",\"utf8\"));if(!Number.isInteger(cfg.port)||cfg.port<1||cfg.port>65535||(PORT64&&cfg.port!==PORT64))stop(\"酒馆端口不符，请核对目录和配置\");const sock=require(\"net\").createConnection(cfg.port,\"127.0.0.1\");sock.setTimeout(3000,()=>stop(\"无法确认酒馆已停止\"));sock.once(\"connect\",()=>stop(\"酒馆仍在运行，请保存聊天并停止酒馆后再粘贴\"));sock.once(\"error\",e=>{if(e.code!==\"ECONNREFUSED\")stop(\"无法确认端口空闲\");const call=(file,arg)=>run(process.execPath,[file,arg],{stdio:\"inherit\",env:{...process.env,NODE_ENV:\"production\"}}).status;if(call(helper,\"--link-start\")!==0)stop(\"设置未完成，请看上一条提示\");if(!match(\".echo-rabbit49.cjs\"))stop(\"联动版本未通过核对，未启动\");console.log(\"留声兔 · 正在启动酒馆，请稍候\");process.exitCode=call(\".echo-rabbit49.cjs\",\"--start\")??1});".replaceAll('PORT64',String(port))+"'"
+ return "node -e '"+"const f=require(\"fs\"),p=require(\"path\"),h=require(\"os\").homedir(),run=require(\"child_process\").spawnSync,stop=m=>{console.error(\"留声兔 · \"+m);process.exit(1)},has=f.existsSync,dirs=d=>has(d)?f.readdirSync(d,{withFileTypes:true}).filter(v=>v.isDirectory()&&!v.name.startsWith(\".\")).map(v=>p.join(d,v.name)):[],isST=d=>[\"server.js\",\"start.sh\",\"config.yaml\",\"data/default-user/settings.json\"].every(n=>has(p.join(d,n)));process.on(\"uncaughtException\",e=>stop(e.code===\"MODULE_NOT_FOUND\"?\"缺少酒馆依赖，请先按原方式启动一次酒馆\":\"无法核对本机文件，请检查安装目录、读取权限与配置\"));if(+process.versions.node.split(\".\")[0]<22)stop(\"需要 Node 22 或更高版本\");let cwd=process.cwd();while(cwd!==p.dirname(cwd)&&!has(p.join(cwd,\"server.js\")))cwd=p.dirname(cwd);const roots=has(p.join(cwd,\"server.js\"))?[cwd].filter(isST):dirs(h).filter(isST);if(roots.length!==1)stop(roots.length?\"找到多份酒馆，请进入要使用的酒馆目录再粘贴\":\"请进入已启动过的标准酒馆目录再粘贴\");process.chdir(roots[0]);const match=n=>f.lstatSync(n,{throwIfNoEntry:false})?.isFile()&&require(\"crypto\").createHash(\"sha256\").update(f.readFileSync(n,\"utf8\").replace(/\\r\\n/g,\"\\n\")).digest(\"hex\")===\"3aefa72db1b003b0a2d74a8740c10ea94babed14f2bd4d36d6875ef48acea61c\";const helper=[\"data/default-user/extensions\",\"public/scripts/extensions/third-party\"].flatMap(dirs).map(d=>p.join(d,\"echo-rabbit-A51.cjs\")).find(match);if(!helper)stop(\"找不到匹配的留声兔 A82，请核对扩展文件\");const cfg=require(\"module\").createRequire(p.resolve(\"package.json\"))(\"yaml\").parse(f.readFileSync(\"config.yaml\",\"utf8\"));if(!Number.isInteger(cfg.port)||cfg.port<1||cfg.port>65535||(PORT64&&cfg.port!==PORT64))stop(\"酒馆端口不符，请核对目录和配置\");const sock=require(\"net\").createConnection(cfg.port,\"127.0.0.1\");sock.setTimeout(3000,()=>stop(\"无法确认酒馆已停止\"));sock.once(\"connect\",()=>stop(\"酒馆仍在运行，请保存聊天并停止酒馆后再粘贴\"));sock.once(\"error\",e=>{if(e.code!==\"ECONNREFUSED\")stop(\"无法确认端口空闲\");const call=(file,arg)=>run(process.execPath,[file,arg],{stdio:\"inherit\",env:{...process.env,NODE_ENV:\"production\"}}).status;if(call(helper,\"--link-start\")!==0)stop(\"设置未完成，请看上一条提示\");if(!match(\".echo-rabbit49.cjs\"))stop(\"联动版本未通过核对，未启动\");console.log(\"留声兔 · 正在启动酒馆，请稍候\");process.exitCode=call(\".echo-rabbit49.cjs\",\"--start\")??1});".replaceAll('PORT64',String(port))+"'"
 }
 function need63(){
  const local=demo64||local49;
@@ -4213,7 +4224,7 @@ function linerGroups(rows){
     ${notes.map(n=>`<p>${esc(n)}</p>`).join('')}
    </details>
    </div>
-   <div class="tearOff">
+   <div class="dock82"><div class="tearOff">
     <button id="seeAll">查看文件清单</button>
     <button id="pack"><svg class="seal" viewBox="0 0 54 52" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#6b4269" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.85" transform="rotate(-15 27 26)">
 <circle cx="27" cy="26" r="22.6"/><circle cx="27" cy="26" r="19" stroke-width="1.2" stroke-dasharray="1.3 2.4"/>
@@ -4221,7 +4232,7 @@ function linerGroups(rows){
 <path d="M22 28V29M32 28V29M25 31q2 2 4 0"/><path d="M19 31h1m14 0h1" stroke="#ec9399"/>
 </g></svg><span>${can24()&&personal24.take.size?"加密下载 ZIP":"下载 ZIP"}</span></button>
    </div>
-   <p class="privateLine">${can24()&&personal24.take.size?'整包加密 · 请记好密码，勿分享私人存档。':'ZIP 未加密，可能含私聊和配置，请妥善保管。'}</p>
+   <p class="privateLine">${can24()&&personal24.take.size?'整包加密 · 请记好密码，勿分享私人存档。':'ZIP 未加密，可能含私聊和配置，请妥善保管。'}</p></div>
   </div>`
  }
  function audit(){
