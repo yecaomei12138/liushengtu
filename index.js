@@ -6731,7 +6731,7 @@ ${motion84}
 #ticket .art{position:absolute;left:12px;bottom:10px;height:98px;animation:bounce .8s ease}#ticket strong{display:block;font-size:17px}#ticket small{color:#7d6a5e;letter-spacing:2px;font-size:10px}
 #enter{margin-top:10px;padding:6px 18px;background:#322318;color:#f5d7e8;border-radius:11px;font-size:13px}#later{position:absolute;top:2px;right:4px;width:32px;height:32px;font-size:19px}
 @media(prefers-reduced-motion:reduce){#ticket .art{animation:none}}
-</style><div id="stage"><button hidden id="friend" aria-label="留声兔，双击打开大厅"></button></div><div id="chatAlarm" class="alarm" role="status" aria-live="polite" aria-atomic="true" hidden></div><div id="echo" tabindex="-1" hidden></div><aside id="ticket" role="dialog" aria-label="唱片店开业邀请券" hidden><span class="art art6"></span><small>开业邀请券 · A86</small><strong>留声兔唱片店</strong><button id="enter">进入大厅</button><button id="later" aria-label="稍后再看">×</button></aside>`;
+</style><div id="stage"><button hidden id="friend" aria-label="留声兔，双击打开大厅"></button></div><div id="chatAlarm" class="alarm" role="status" aria-live="polite" aria-atomic="true" hidden></div><div id="echo" tabindex="-1" hidden></div><aside id="ticket" role="dialog" aria-label="唱片店开业邀请券" hidden><span class="art art6"></span><small>开业邀请券 · A87</small><strong>留声兔唱片店</strong><button id="enter">进入大厅</button><button id="later" aria-label="稍后再看">×</button></aside>`;
 document.body.append(shell);
 const host=q('#echo'),stage=q('#stage'),rabbit=q('#friend'),ticket=q('#ticket');
 const key31='echo.rabbit.31.';
@@ -8521,6 +8521,7 @@ function power84(on){
 function refreshDrawer33(){
  const root=drawer84;if(!root)return;
  const f=s=>root.querySelector(s),deck=f('.deck'),enabled=resetHome.clock.state.enabled;
+ if(off84){deck.classList.remove('open87');f('.lid87').setAttribute('aria-expanded','false');f('.lid87').setAttribute('aria-label','展开留声兔');f('#tray87').inert=true}
  deck.classList.toggle('off',off84);deck.classList.toggle('still',quiet36());
  deck.classList.toggle('withPet',pet.on);f('.keys').hidden=off84;f('#wake84').hidden=!off84;
  f('#toggle33').textContent=pet.on?'收起小兔':'召唤小兔';
@@ -8585,6 +8586,31 @@ button:focus-visible{outline:2px solid #8e5086;outline-offset:-3px}
 @keyframes pulse86{50%{opacity:.46}}
 @keyframes note86{0%,100%{opacity:0}30%{opacity:1}100%{transform:translate(4px,-8px) rotate(3deg)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.tray87{display:grid;grid-template-rows:0fr;transition:grid-template-rows .38s cubic-bezier(.25,.8,.3,1)}
+.tray87>div{min-height:0;overflow:hidden}
+.keys{transform:translateY(-100%);opacity:0;transition:transform .36s ease,opacity .18s}
+.open87 .tray87{grid-template-rows:1fr}
+.open87 .keys{transform:none;opacity:1;transition-delay:0s,.08s}
+.panel{transition:margin-left .34s,padding .34s}
+.scene{transition:width .34s,left .34s}
+.face{transition:height .32s}
+.deck:not(.open87):not(.off) .panel{margin-left:68px;padding-bottom:4px}
+.deck:not(.open87):not(.off) .face{height:42px}
+.deck:not(.open87):not(.off) .scene{width:64px;left:2px}
+.deck:not(.open87):not(.off) .scene svg{height:59px;position:absolute;top:0;left:0}
+.deck:not(.open87):not(.off) .scene svg>ellipse{translate:0 -5px}
+.deck:not(.open87):not(.off) .speaker{display:none}
+.deck:not(.open87):not(.off) .brand{width:69px}
+.lid87{position:absolute;inset:0 0 auto;height:39px;width:100%;z-index:2;border-radius:14px}
+.deck:not(.open87) .lid87{height:100%}
+.off .lid87,.off .tray87,[hidden]{display:none!important}
+.lip87{position:absolute;bottom:3px;left:51%;height:4px;width:31px;border-radius:10px;background:#875e8330;box-shadow:0 1px #fff;transition:opacity .2s;pointer-events:none}
+.lip87:before{content:'';position:absolute;inset:0 8px;border-radius:10px;background:#93688996;animation:pull87 3.2s infinite}
+.open87 .lip87,.off .lip87{opacity:0}
+@keyframes pull87{50%{transform:scaleX(.6)}}
+@media(prefers-reduced-motion:reduce){.lip87:before{animation:none}}
+.still .lip87:before{animation:none}
 </style>
 <div class="deck"><div class="scene">
 <svg aria-hidden="true" viewBox="0 0 108 95" xmlns="http://www.w3.org/2000/svg" stroke="#482b40" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" fill="#fff9f0">
@@ -8620,8 +8646,7 @@ button:focus-visible{outline:2px solid #8e5086;outline-offset:-3px}
  <g transform="rotate(-4 83 18)"><path d="M78 3L70 12M76 6L90 5L84 12M72 13L95 12L94 20L72 21ZM84 13Q84 29 69 32M85 21L86 28Q86 33 97 30L98 27"/><path fill="#bc6688" stroke="none" d="M94 24Q90 20 89 24Q89 27 94 29Q100 24 97 23Q95 22 94 24"/></g></svg>
 <div class="wave" aria-hidden="true">${[3,7,13,5,9,19,11,6,12,18,24,15,7,13,5,10,17,6,8,14,8,3,7].map((h,i)=>'<i style="height:'+h+'px;animation-delay:-'+(i*371)+'ms"></i>').join('')}</div>
 <span class="state" role="status"></span><i class="speaker"></i><button id="wake84" type="button" hidden>开启留声兔</button></div>
-<div class="keys"><button type="button" id="hall33">大厅</button><button type="button" id="toggle33">召唤小兔</button><button type="button" id="remind84">定时提醒</button><button type="button" id="off84">关闭</button></div></div></div>
-`;
+<button type="button" class="lid87" aria-label="展开留声兔" aria-expanded="false" aria-controls="tray87"></button><i class="lip87"></i><div class="tray87" id="tray87" inert><div><div class="keys"><button type="button" id="hall33">大厅</button><button type="button" id="toggle33">召唤小兔</button><button type="button" id="remind84">定时提醒</button><button type="button" id="off84">关闭</button></div></div></div></div></div>`;
   // Keep the existing drawer and its controls together, outside the TTS foldout.
  const columns50='#extensions_settings, #extensions_settings2';
  function ttsRow50(){
@@ -8654,6 +8679,15 @@ button:focus-visible{outline:2px solid #8e5086;outline-offset:-3px}
   if(dlg?.classList.contains('openDrawer')&&!dlg.querySelector('input[type=checkbox][id*=pin]:checked'))document.querySelector('#extensions-settings-button .drawer-icon')?.click()
  }
  function enter(screen){shut();show(screen)}
+ const deck87=find('.deck'),lid87=find('.lid87'),tray87=find('#tray87');
+ function expand87(on){
+  deck87.classList.toggle('open87',on);tray87.inert=!on;
+  lid87.setAttribute('aria-expanded',String(on));
+  lid87.setAttribute('aria-label',on?'收起留声兔':'展开留声兔');
+  if(on)setTimeout(()=>{if(deck87.classList.contains('open87')&&area.offsetHeight)area.scrollIntoView({block:'nearest',behavior:'instant'})},410)
+ }
+ lid87.onclick=()=>expand87(!deck87.classList.contains('open87'));
+ ui.addEventListener('keydown',e=>{if(e.key==='Escape'&&deck87.classList.contains('open87')){e.preventDefault();e.stopPropagation();expand87(false);lid87.focus()}});
  find('#hall33').onclick=()=>enter('home');
  find('#toggle33').onclick=()=>{if(!pet.on)shut();if(resetHome.folded()){pet.toggle(!pet.on);resetHome.pet84()}else setCompanion42(!pet.on);resetHome.notify()};
  find('#remind84').onclick=()=>{if(resetHome.folded()){shut();resetHome.settings84()}else enter('timing')};
